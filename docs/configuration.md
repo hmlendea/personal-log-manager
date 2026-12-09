@@ -2,12 +2,12 @@
 
 ## Metadata
 - Purpose: Inventory configuration sources, keys, defaults, binding, and consumers.
-- Scope: ASP.NET Core configuration, application settings, Nuci logger settings, test overrides, and secret handling.
-- Primary source areas: `appsettings.json`, `ServiceCollectionExtensions.cs`, `Startup.cs`, `DataStoreSettings.cs`, `SecuritySettings.cs`, integration fixture.
+- Scope: ASP.NET Core configuration, application settings, Nuci logger settings, limit settings, test overrides, and secret handling.
+- Primary source areas: `appsettings.json`, `ServiceCollectionExtensions.cs`, `Startup.cs`, `DataStoreSettings.cs`, `SecuritySettings.cs`, `LimitsSettings.cs`, `PersonalLogLimits.cs`, integration fixture.
 - Related documents: [Security](security.md), [Build And Deployment](build-and-deployment.md), [Architecture](architecture.md).
 
 ## Sources And Precedence
-`Program.CreateHostBuilder` uses `Host.CreateDefaultBuilder`, so standard ASP.NET Core providers supply configuration. `ServiceCollectionExtensions.AddConfigurations` binds the `dataStoreSettings` and `securitySettings` sections. Nuci logger settings are registered through `AddNuciLoggerSettings(Configuration)`. Integration tests add an in-memory provider through `WebApplicationFactory` configuration and thereby override the default file values.
+`Program.CreateHostBuilder` uses `Host.CreateDefaultBuilder`, so standard ASP.NET Core providers supply configuration. `ServiceCollectionExtensions.AddConfigurations` binds the `dataStoreSettings`, `securitySettings` and `limitsSettings` sections. Nuci logger settings are registered through `AddNuciLoggerSettings(Configuration)`. Integration tests add an in-memory provider through `WebApplicationFactory` configuration and thereby override the default file values.
 
 The source does not define a custom precedence mechanism, command-line parser, feature-flag system, or environment-variable names. Standard host provider precedence applies.
 
@@ -17,16 +17,73 @@ The source does not define a custom precedence mechanism, command-line parser, f
 |-------------|-------------------------------|----------|-----------|
 | `dataStoreSettings:logStorePath` | `Data/logs.json` | `Startup`, `JsonRepository` registration | Store file path; startup creates directory/file |
 | `securitySettings:apiKey` | Placeholder `[[PERSONAL_LOG_MANAGER_API_KEY]]` | `PersonalLogController` | Expected NuciAPI API key |
+| `limitsSettings:maxContentLength` | `20000` | `PersonalLogLimits` snapshot | Maximum total length of a record's `data` values |
+| `limitsSettings:maxSummaryLength` | `512` | `PersonalLogLimits` snapshot | Reserved; validated positive only |
+| `limitsSettings:maxResponseCharacters` | `24000` | `PersonalLogLimits` snapshot | Hard cap on any single response payload |
+| `limitsSettings:maxFullMemoryPageCharacters` | `21000` | `PersonalLogLimits` snapshot | Page budget for full records |
+| `limitsSettings:maxSummaryPageCharacters` | `9000` | `PersonalLogLimits` snapshot | Reserved; validated positive only |
+| `limitsSettings:recordMetadataReserveCharacters` | `256` | `PersonalLogLimits` snapshot | Per-record metadata estimation reserve |
+| `limitsSettings:maxTagsPerMemory` | `20` | `PersonalLogLimits` snapshot | Maximum number of `data` keys per record |
+| `limitsSettings:maxTagLength` | `64` | `PersonalLogLimits` snapshot | Maximum `data` key length |
+| `limitsSettings:defaultPageSize` | `50` | `PersonalLogLimits` snapshot | Default `pageSize` |
+| `limitsSettings:maxPageSize` | `200` | `PersonalLogLimits` snapshot | Maximum `pageSize` |
+| `limitsSettings:maxBatchIdentifiers` | `100` | `PersonalLogLimits` snapshot | Maximum distinct batch identifiers |
+| `limitsSettings:maxSearchPatternLength` | `256` | `PersonalLogLimits` snapshot | Maximum filter/search pattern length |
+| `limitsSettings:searchTimeoutMilliseconds` | `200` | `PersonalLogLimits` snapshot | Filter/search regex match timeout |
 | `nuciLoggerSettings:logFilePath` | `logfile.log` | NuciLogger | File destination when file output is active |
 | `nuciLoggerSettings:isFileOutputEnabled` | `true` | NuciLogger | Enables or disables configured file output |
 
 No genuine secret is present in the repository. Deployment must supply the API key through protected configuration rather than commit it.
 
+## Limits Settings
+
+`limitsSettings` bounds the size, count and timing ceilings applied to record payloads, rendered pages, batch retrieval, and filter inputs. The thirteen keys and their defaults mirror the framework shared with `nuxai-memory-store`, preserving configuration parity.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `MaxContentLength` | integer | `20000` | Maximum total character length of a record's `data` values |
+| `MaxSummaryLength` | integer | `512` | Reserved; PLM stores no summary, validated positive only |
+| `MaxResponseCharacters` | integer | `24000` | Hard cap on any single response payload |
+| `MaxFullMemoryPageCharacters` | integer | `21000` | Page budget for full records |
+| `MaxSummaryPageCharacters` | integer | `9000` | Reserved; no separate lean projection exists yet |
+| `RecordMetadataReserveCharacters` | integer | `256` | Per-record metadata estimation reserve when grouping pages |
+| `MaxTagsPerMemory` | integer | `20` | Maximum number of `data` keys per record |
+| `MaxTagLength` | integer | `64` | Maximum `data` key length |
+| `DefaultPageSize` | integer | `50` | Default `pageSize` when a paginated request omits it |
+| `MaxPageSize` | integer | `200` | Maximum `pageSize` |
+| `MaxBatchIdentifiers` | integer | `100` | Maximum distinct identifiers per batch after de-duplication |
+| `MaxSearchPatternLength` | integer | `256` | Maximum length of any filter or search regular expression |
+| `SearchTimeoutMilliseconds` | integer | `200` | Regex match timeout for every filter/search evaluation |
+
+### Limit-to-domain mapping
+
+`maxContentLength` maps to the total length of a record's `data` values; `maxTagsPerMemory` and `maxTagLength` map to the number of `data` keys and their length. Two keys are **reserved** because PLM has no equivalent concept: `maxSummaryLength` (no summary) and `maxSummaryPageCharacters` (no separate lean projection). Reserved keys are validated positive at startup and never enforced; they preserve schema parity and mark the extension point for a future metadata-only projection.
+
+### Environment variables
+
+Every property maps through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize=50` and `LimitsSettings__MaxPageSize=200`.
+
+### Validation
+
+`ServiceCollectionExtensions.ValidateLimits` rejects invalid configuration at startup with `InvalidOperationException`, mirroring the reference framework:
+
+- every length/count limit is greater than zero;
+- `DefaultPageSize` does not exceed `MaxPageSize`;
+- `MaxFullMemoryPageCharacters` and `MaxSummaryPageCharacters` do not exceed `MaxResponseCharacters`;
+- `MaxContentLength + RecordMetadataReserveCharacters` does not exceed `MaxFullMemoryPageCharacters` (defaults: 20,000 + 256 ≤ 21,000), so a single record always fits inside one page;
+- `SearchTimeoutMilliseconds` is between 1 and 5,000 inclusive.
+
+Raising `MaxContentLength` therefore requires raising the page and response budgets in step.
+
+### Enforcement and reload
+
+Limits are bound once at startup into a `PersonalLogLimits` singleton; changing them requires an application restart. They are **write-time** constraints: reads never reject a record that exceeds a limit, so limits can be lowered safely without making existing data unreadable, and no limit changes the stored JSON schema. The service validates independently of the controller, so direct service callers cannot bypass the limits.
+
 ## Validation And Failure
-`Startup.CreateStoreIfMissing` rejects a null or whitespace path with `ArgumentException`. Directory creation and file creation can fail due to permissions, invalid paths, or filesystem state. `DataStoreSettings` and `SecuritySettings` properties have no local validation attributes. Missing or unsuitable security configuration is therefore partly delegated to NuciAPI authorisation behaviour.
+`Startup.CreateStoreIfMissing` rejects a null or whitespace path with `ArgumentException`. Directory creation and file creation can fail due to permissions, invalid paths, or filesystem state. `DataStoreSettings` and `SecuritySettings` properties have no local validation attributes. Missing or unsuitable security configuration is therefore partly delegated to NuciAPI authorisation behaviour. `LimitsSettings` is validated at startup and rejected with `InvalidOperationException` on any invalid value or unsatisfied budget relationship.
 
 ## Test Configuration
-`PersonalLogApiFixture` uses unique temporary paths for JSON and logs, injects the integration API key, disables file logging, and selects the `Testing` environment. It also supplies a forwarded-for header and bearer authorisation header. Fixture disposal removes the temporary store directory.
+`PersonalLogApiFixture` uses unique temporary paths for JSON and logs, injects the integration API key, disables file logging, and selects the `Testing` environment. It also supplies a forwarded-for header and bearer authorisation header. A second constructor accepts configuration overrides so tests can supply custom `limitsSettings` values, and the `Services` property exposes the resolved provider. Fixture disposal removes the temporary store directory.
 
 ## Configuration Change Guidance
 Adding a setting requires a bound model or package configuration registration, a consumer registration/lifetime decision, default documentation, deployment guidance, and tests with explicit override values. Review [Change Guide](change-guide.md) and [Documentation Maintenance](documentation-maintenance.md).

@@ -200,7 +200,7 @@ All settings are loaded from the configuration file. The subsequent keys are rec
 
 | File | Scope | Purpose |
 |------|-------|---------|
-| `appsettings.json` | Application | Data-store path, API key, and logger settings |
+| `appsettings.json` | Application | Data-store path, API key, limits, and logger settings |
 
 ### Settings
 
@@ -209,10 +209,23 @@ The subsequent settings are recognised:
 |---------|-----|------|---------|----------|-------------|
 | `dataStoreSettings` | `logStorePath` | `string` | `Data/logs.json` | No | Filesystem path of the JSON record store |
 | `securitySettings` | `apiKey` | `string` | — | Yes | Secret used by the controller API-key authorisation policy |
+| `limitsSettings` | `maxContentLength` | `integer` | `20000` | No | Maximum total length of a record's `data` values |
+| `limitsSettings` | `maxSummaryLength` | `integer` | `512` | No | Reserved; validated positive only |
+| `limitsSettings` | `maxResponseCharacters` | `integer` | `24000` | No | Hard cap on any single response payload |
+| `limitsSettings` | `maxFullMemoryPageCharacters` | `integer` | `21000` | No | Page budget for full records |
+| `limitsSettings` | `maxSummaryPageCharacters` | `integer` | `9000` | No | Reserved; validated positive only |
+| `limitsSettings` | `recordMetadataReserveCharacters` | `integer` | `256` | No | Per-record metadata reserve for page budgeting |
+| `limitsSettings` | `maxTagsPerMemory` | `integer` | `20` | No | Maximum number of `data` keys per record |
+| `limitsSettings` | `maxTagLength` | `integer` | `64` | No | Maximum `data` key length |
+| `limitsSettings` | `defaultPageSize` | `integer` | `50` | No | Default `pageSize` for paginated requests |
+| `limitsSettings` | `maxPageSize` | `integer` | `200` | No | Maximum `pageSize` |
+| `limitsSettings` | `maxBatchIdentifiers` | `integer` | `100` | No | Maximum distinct batch identifiers |
+| `limitsSettings` | `maxSearchPatternLength` | `integer` | `256` | No | Maximum filter or search pattern length |
+| `limitsSettings` | `searchTimeoutMilliseconds` | `integer` | `200` | No | Filter and search regex match timeout |
 | `nuciLoggerSettings` | `logFilePath` | `string` | `logfile.log` | No | Destination used when file logging is active |
 | `nuciLoggerSettings` | `isFileOutputEnabled` | `bool` | `true` | No | Activates or deactivates file output |
 
-Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent.
+Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`.
 
 ## 🌍 Localisation
 

@@ -28,18 +28,30 @@ namespace PersonalLogManager.IntegrationTests.Infrastructure
         private readonly WebApplicationFactory<Program> factory;
 
         public PersonalLogApiFixture()
+            : this([])
         {
+        }
+
+        public PersonalLogApiFixture(IEnumerable<KeyValuePair<string, string?>> settingsOverrides)
+        {
+            Dictionary<string, string?> settings = new()
+            {
+                ["dataStoreSettings:logStorePath"] = dataStorePath,
+                ["securitySettings:apiKey"] = ApiKey,
+                ["nuciLoggerSettings:logFilePath"] = logFilePath,
+                ["nuciLoggerSettings:isFileOutputEnabled"] = "false"
+            };
+
+            foreach (KeyValuePair<string, string?> setting in settingsOverrides)
+            {
+                settings[setting.Key] = setting.Value;
+            }
+
             factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
                 builder.ConfigureAppConfiguration((_, configuration) =>
-                    configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["dataStoreSettings:logStorePath"] = dataStorePath,
-                        ["securitySettings:apiKey"] = ApiKey,
-                        ["nuciLoggerSettings:logFilePath"] = logFilePath,
-                        ["nuciLoggerSettings:isFileOutputEnabled"] = "false"
-                    }));
+                    configuration.AddInMemoryCollection(settings));
             });
 
             Client = factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -52,6 +64,8 @@ namespace PersonalLogManager.IntegrationTests.Infrastructure
         }
 
         public HttpClient Client { get; }
+
+        public IServiceProvider Services => factory.Services;
 
         public void Dispose()
         {

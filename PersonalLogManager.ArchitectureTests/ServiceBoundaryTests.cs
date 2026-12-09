@@ -48,13 +48,17 @@ namespace PersonalLogManager.ArchitectureTests
                 .Check(ProductionArchitecture.Model);
         }
 
-        [TestCase("PersonalLogManager.Api.Controllers", "PersonalLogManager.Service.IPersonalLogService")]
-        [TestCase("PersonalLogManager.Service", "PersonalLogManager.Service.TextBuilding.IPersonalLogTextBuilderFactory")]
+        [TestCase("PersonalLogManager.Api.Controllers", "Controller", "PersonalLogManager.Service.IPersonalLogService")]
+        [TestCase("PersonalLogManager.Service", "Service", "PersonalLogManager.Service.TextBuilding.IPersonalLogTextBuilderFactory")]
         public void GivenAnOrchestrator_WhenInspectingDependencies_ThenTheDocumentedPortIsUsed(
             string sourceNamespace,
+            string implementationSuffix,
             string contractTypeName)
         {
-            IObjectProvider<IType> sourceTypes = Classes().That().ResideInNamespace(sourceNamespace);
+            // Only the boundary implementations collaborate; dependency-free snapshots in the same namespace do not.
+            IObjectProvider<IType> sourceTypes = Classes().That()
+                .ResideInNamespace(sourceNamespace)
+                .And().HaveNameEndingWith(implementationSuffix);
             IObjectProvider<IType> contractTypes = Types().That().HaveFullName(contractTypeName);
 
             Assert.That(sourceTypes.GetObjects(ProductionArchitecture.Model), Is.Not.Empty);
