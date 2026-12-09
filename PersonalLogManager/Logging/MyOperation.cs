@@ -12,6 +12,8 @@ namespace PersonalLogManager.Logging
 
         public static Operation GetPersonalLog => new MyOperation(nameof(GetPersonalLog));
 
+        public static Operation GetPersonalLogsByIds => new MyOperation(nameof(GetPersonalLogsByIds));
+
         public static Operation UpdatePersonalLog => new MyOperation(nameof(UpdatePersonalLog));
 
         public static Operation DeletePersonalLog => new MyOperation(nameof(DeletePersonalLog));

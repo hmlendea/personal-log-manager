@@ -17,10 +17,11 @@ The API component translates HTTP requests into `IPersonalLogService` calls and 
 | `AddPersonalLog` | `POST /PersonalLog` | `StorePersonalLog(StoreLogRequest)` |
 | `GetPersonalLogs` | `GET /PersonalLog` | Legacy `GetPersonalLogs(GetLogRequest)` or budgeted `GetPersonalLogsPage(GetLogRequest, page, pageSize)` |
 | `GetPersonalLog` | `GET /PersonalLog/{id}` | `GetPersonalLog(id)` |
+| `GetPersonalLogsByIds` | `GET /PersonalLog/batch` | `GetPersonalLogsByIds(IEnumerable<string>)` |
 | `UpdatePersonalLog` | `PUT /PersonalLog/{id}` | `UpdatePersonalLog(UpdateLogRequest)` |
 | `DeletePersonalLog` | `DELETE /PersonalLog/{id}` | `DeletePersonalLog(DeleteLogRequest)` |
 
-For update, the route value is assigned to `request.Identifier` before processing. A body identifier therefore cannot select another record. The GET-by-id action constructs a `GetLogByIdRequest` for authorisation/validation but calls the service with the route string.
+For update, the route value is assigned to `request.Identifier` before processing. A body identifier therefore cannot select another record. The GET-by-id action constructs a `GetLogByIdRequest` for authorisation/validation but calls the service with the route string. The batch action splits repeated and comma-separated `ids` values before validation and service execution; the literal `batch` segment wins over `{id}`.
 
 ## Transport Models
 `StoreLogRequest.Date` is required. `GetLogRequest.Count` has range validation `1..100000` and defaults to `1`; `Localisation` defaults to `en`; `Page` has range validation `1..int.MaxValue`; `PageSize` is nullable so the controller can apply the configured default. Other log fields are nullable strings or nullable dictionaries. `GetLogByIdResponse` returns structured fields and inherits the Nuci success response. `GetLogResponse.Logs` defaults to an empty sequence and computes `Count` from the returned sequence. Pagination metadata consists of `Page`, `PageSize`, `TotalCount`, `TotalPages`, `HasMore`, and nullable `NextPage`, all excluded from HMAC signing. Pagination is selected by supplying `page` or `pageSize`; the legacy count-only path remains unbounded for compatibility.

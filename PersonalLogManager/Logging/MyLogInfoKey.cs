@@ -25,5 +25,13 @@ namespace PersonalLogManager.Logging
         public static LogInfoKey PageSize => new MyLogInfoKey(nameof(PageSize));
 
         public static LogInfoKey TotalCount => new MyLogInfoKey(nameof(TotalCount));
+
+        public static LogInfoKey RequestedCount => new MyLogInfoKey(nameof(RequestedCount));
+
+        public static LogInfoKey FoundCount => new MyLogInfoKey(nameof(FoundCount));
+
+        public static LogInfoKey MissingCount => new MyLogInfoKey(nameof(MissingCount));
+
+        public static LogInfoKey OmittedCount => new MyLogInfoKey(nameof(OmittedCount));
     }
 }

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 using PersonalLogManager.Api.Models;
 using PersonalLogManager.Service.Models;
 
@@ -14,6 +16,8 @@ namespace PersonalLogManager.Service
         GetLogResponse GetPersonalLogsPage(GetLogRequest request, int page, int pageSize);
 
         GetLogByIdResponse GetPersonalLog(string id);
+
+        GetLogBatchResponse GetPersonalLogsByIds(IEnumerable<string> ids);
 
         void UpdatePersonalLog(UpdateLogRequest request);
 

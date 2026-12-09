@@ -276,27 +276,7 @@ namespace PersonalLogManager.Service
                     OperationStatus.Success,
                     logInfos);
 
-                GetLogByIdResponse response = new()
-                {
-                    Id = entity.Id,
-                    Date = entity.Date,
-                    Time = entity.Time,
-                    TimeZone = entity.TimeZone,
-                    Template = entity.Template,
-                    CreatedDateTime = entity.CreatedDT,
-                    UpdatedDateTime = entity.UpdatedDT
-                };
-
-                if (entity.Data is not null)
-                {
-                    response.Data = entity.Data;
-                }
-                else
-                {
-                    response.Data = [];
-                }
-
-                return response;
+                return MapToResponse(entity);
             }
             catch (Exception exception)
             {
@@ -308,6 +288,144 @@ namespace PersonalLogManager.Service
 
                 throw;
             }
+        }
+
+        public GetLogBatchResponse GetPersonalLogsByIds(IEnumerable<string> ids)
+        {
+            List<string> requestedIds = NormaliseIdentifiers(ids);
+            List<GetLogByIdResponse> logs = [];
+            List<string> missingIds = [];
+            List<string> omittedIds = [];
+            int responseCharacters = 0;
+
+            logger.Info(
+                MyOperation.GetPersonalLogsByIds,
+                OperationStatus.Started,
+                new LogInfo(MyLogInfoKey.RequestedCount, requestedIds.Count));
+
+            try
+            {
+                foreach (string id in requestedIds)
+                {
+                    PersonalLogEntity entity;
+
+                    try
+                    {
+                        entity = repository.Get(id);
+                    }
+                    catch (EntityNotFoundException)
+                    {
+                        missingIds.Add(id);
+                        continue;
+                    }
+                    catch (KeyNotFoundException)
+                    {
+                        missingIds.Add(id);
+                        continue;
+                    }
+
+                    GetLogByIdResponse response = MapToResponse(entity);
+                    int recordCharacters = PersonalLogResponseSize.EstimateRecordCharacters(response, limits);
+
+                    if (responseCharacters + recordCharacters > limits.MaxResponseCharacters)
+                    {
+                        omittedIds.Add(id);
+                        continue;
+                    }
+
+                    logs.Add(response);
+                    responseCharacters += recordCharacters;
+                }
+
+                logger.Debug(
+                    MyOperation.GetPersonalLogsByIds,
+                    OperationStatus.Success,
+                    new LogInfo(MyLogInfoKey.RequestedCount, requestedIds.Count),
+                    new LogInfo(MyLogInfoKey.FoundCount, logs.Count),
+                    new LogInfo(MyLogInfoKey.MissingCount, missingIds.Count),
+                    new LogInfo(MyLogInfoKey.OmittedCount, omittedIds.Count));
+
+                return new GetLogBatchResponse
+                {
+                    Logs = logs,
+                    MissingIds = missingIds,
+                    OmittedIds = omittedIds
+                };
+            }
+            catch (Exception exception)
+            {
+                logger.Error(
+                    MyOperation.GetPersonalLogsByIds,
+                    OperationStatus.Failure,
+                    exception,
+                    new LogInfo(MyLogInfoKey.RequestedCount, requestedIds.Count));
+                throw;
+            }
+        }
+
+        private List<string> NormaliseIdentifiers(IEnumerable<string> ids)
+        {
+            if (ids is null)
+            {
+                throw new ArgumentNullException(nameof(ids));
+            }
+
+            List<string> requestedIds = [];
+            HashSet<string> seenIds = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string id in ids)
+            {
+                if (id is null || string.IsNullOrWhiteSpace(id))
+                {
+                    throw new ArgumentException("Identifiers must not be blank.", nameof(ids));
+                }
+
+                string trimmedId = id.Trim();
+
+                if (seenIds.Add(trimmedId))
+                {
+                    requestedIds.Add(trimmedId);
+                }
+            }
+
+            if (requestedIds.Count == 0)
+            {
+                throw new ArgumentException("At least one identifier is required.", nameof(ids));
+            }
+
+            if (requestedIds.Count > limits.MaxBatchIdentifiers)
+            {
+                throw new ArgumentException(
+                    $"The number of identifiers must not exceed {limits.MaxBatchIdentifiers}.",
+                    nameof(ids));
+            }
+
+            return requestedIds;
+        }
+
+        private static GetLogByIdResponse MapToResponse(PersonalLogEntity entity)
+        {
+            GetLogByIdResponse response = new()
+            {
+                Id = entity.Id,
+                Date = entity.Date,
+                Time = entity.Time,
+                TimeZone = entity.TimeZone,
+                Template = entity.Template,
+                CreatedDateTime = entity.CreatedDT,
+                UpdatedDateTime = entity.UpdatedDT
+            };
+
+            if (entity.Data is not null)
+            {
+                response.Data = entity.Data;
+            }
+            else
+            {
+                response.Data = [];
+            }
+
+            return response;
         }
 
         private IEnumerable<PersonalLogEntity> FilterByRequestData(
