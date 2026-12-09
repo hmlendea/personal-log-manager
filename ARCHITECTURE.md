@@ -455,7 +455,9 @@ Persistent state resides on the host filesystem. The repository contains no data
 
 ## ✅ Testing and Verification
 
-[PersonalLogManager.UnitTests](PersonalLogManager.UnitTests) mirrors the service and text-building structure. Service tests verify use-case orchestration with collaborators; text-building tests verify shared helpers, factory selection and formatting, and English and Romanian template rendering. The automated suite compiles both projects but does not activate an HTTP host or exercise the concrete JSON repository through the filesystem.
+[PersonalLogManager.UnitTests](PersonalLogManager.UnitTests) mirrors the service and text-building structure. Service tests verify use-case orchestration with collaborators; text-building tests verify shared helpers, factory selection and formatting, and English and Romanian template rendering. [PersonalLogManager.IntegrationTests](PersonalLogManager.IntegrationTests) drives the running ASP.NET Core pipeline through `WebApplicationFactory<Program>` against a temporary JSON store. [PersonalLogManager.ArchitectureTests](PersonalLogManager.ArchitectureTests) applies ArchUnit.NET dependency rules to the production assembly and Roslyn source-convention rules to the handwritten sources of every project.
+
+Source-convention rules are semantic, not textual: `ArchitectureTestSources` builds a `CSharpCompilation` per project from the files on disk, and `SourceConventionRules` resolves symbols through the semantic model. The first such rule bans optional parameters, because authored APIs must expose adjacent overloads. The single exemption applies to a method carrying `ModelContextProtocol.Server.McpServerToolAttribute`, which the C# MCP SDK requires so that an optional tool input is omitted from the schema `required` list; the exemption is recognised by symbol identity, so an unrelated attribute with the same short name does not qualify.
 
 Controller routing, model binding, API-key rejection, middleware order, serialisation, filesystem failure conduct, and deployed configuration require manual verification or future integration tests. The suite does not fix or parameterise `CurrentCulture`; decimal-helper tests pass under a dot-decimal culture and fail under a comma-decimal culture. Architecture revisions that affect these boundaries must not infer coverage from service mocks or one process culture alone.
 
@@ -520,6 +522,7 @@ The adapter must preserve explicit commit semantics and the persisted values req
 | Persistence entity | [PersonalLogManager/DataAccess/DataObjects/PersonalLogEntity.cs](PersonalLogManager/DataAccess/DataObjects/PersonalLogEntity.cs) |
 | Runtime configuration | [PersonalLogManager/appsettings.json](PersonalLogManager/appsettings.json) |
 | Automated tests | [PersonalLogManager.UnitTests](PersonalLogManager.UnitTests) |
+| Fitness tests | [PersonalLogManager.ArchitectureTests](PersonalLogManager.ArchitectureTests) |
 | Project dependencies | [PersonalLogManager/PersonalLogManager.csproj](PersonalLogManager/PersonalLogManager.csproj) |
 
 ## 📚 Related Documentation
