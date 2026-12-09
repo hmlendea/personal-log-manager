@@ -137,6 +137,12 @@ Supplying `page` or `pageSize` returns a character-budgeted page in canonical or
 
 The response contains `id`, `date`, `time`, `timeZone`, `template`, `data`, `createdDateTime`, and `updatedDateTime`.
 
+### Retrieve Logs By Identifier
+
+`GET /PersonalLog/batch?ids=L123456789,L987654321&ids=L246813579`
+
+The batch endpoint accepts repeated and comma-separated `ids` values. It returns structured records in request order, with unknown identifiers in `missingIds` and records excluded by the response budget in `omittedIds`. Duplicate identifiers are returned once; blank identifiers and batches above `limitsSettings.maxBatchIdentifiers` return 400. The literal `batch` segment is reserved and takes precedence over single-record retrieval.
+
 ### Update a Log
 
 `PUT /PersonalLog/L123456789`

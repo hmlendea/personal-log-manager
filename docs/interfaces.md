@@ -13,10 +13,11 @@
 | POST | `/PersonalLog` | `StoreLogRequest` JSON | Success after persistence; generated identifier is observable in operation logs, not a response body defined locally |
 | GET | `/PersonalLog` | `GetLogRequest` query | `GetLogResponse` with rendered `logs`, computed `count`, and pagination metadata |
 | GET | `/PersonalLog/{id}` | Route identifier | `GetLogByIdResponse` |
+| GET | `/PersonalLog/batch` | Repeated or comma-separated `ids` query values | `GetLogBatchResponse` with structured `logs`, `missingIds`, and `omittedIds` |
 | PUT | `/PersonalLog/{id}` | `UpdateLogRequest` JSON | Success after partial update and save |
 | DELETE | `/PersonalLog/{id}` | Route identifier | Success after remove and save |
 
-The service batch capability returns structured records in requested order, plus separate `missingIds` and `omittedIds` collections. Its REST route is added in Commit 3.2; this commit exposes only the service contract.
+The batch route accepts repeated `ids` parameters, comma-separated values, or both. Values are trimmed and de-duplicated case-insensitively while preserving first-request order. Blank segments, no identifiers, and more than `limitsSettings.maxBatchIdentifiers` distinct identifiers return 400. It returns 200 for unknown identifiers, listing them in `missingIds`; known records that exceed the response budget are listed in `omittedIds`. The literal `batch` route segment takes precedence over the `{id}` route.
 
 All operations pass through NuciAPI authorisation and request processing. Exact generic success/error envelope behaviour belongs to NuciAPI.
 

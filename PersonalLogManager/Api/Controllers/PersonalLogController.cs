@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -68,6 +70,27 @@ namespace PersonalLogManager.Api.Controllers
             }
         }
 
+        [HttpGet("batch")]
+        public ActionResult GetPersonalLogsByIds([FromQuery(Name = "ids")] IEnumerable<string> ids)
+        {
+            GetLogBatchRequest request = new()
+            {
+                Ids = SplitIdentifiers(ids)
+            };
+
+            try
+            {
+                return ProcessRequest(
+                    request,
+                    () => service.GetPersonalLogsByIds(request.Ids),
+                    Authorisation);
+            }
+            catch (ArgumentException exception)
+            {
+                return new BadRequestObjectResult(exception.Message);
+            }
+        }
+
         [HttpGet("{id}")]
         public ActionResult GetPersonalLog([FromRoute] string id)
             => ProcessRequest(
@@ -115,6 +138,29 @@ namespace PersonalLogManager.Api.Controllers
             }
 
             return service.GetPersonalLogsPage(request, page, pageSize);
+        }
+
+        private static IEnumerable<string> SplitIdentifiers(IEnumerable<string> ids)
+        {
+            List<string> identifiers = [];
+
+            if (ids is null)
+            {
+                return identifiers;
+            }
+
+            foreach (string value in ids)
+            {
+                if (value is null)
+                {
+                    identifiers.Add(null);
+                    continue;
+                }
+
+                identifiers.AddRange(value.Split(',', StringSplitOptions.None));
+            }
+
+            return identifiers;
         }
     }
 }
