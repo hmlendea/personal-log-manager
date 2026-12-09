@@ -17,10 +17,19 @@ The service receives `IPersonalLogTextBuilderFactory`, `IFileRepository<Personal
 ## Operation Semantics
 
 - `StorePersonalLog`: logs request metadata, generates an unused `L` plus nine-digit identifier by repeatedly calling `ContainsId`, adds an entity, stores an ISO `DateTime.UtcNow` timestamp, and calls `SaveChanges`.
-- `GetPersonalLogs`: loads `GetAll`, applies optional date/time/template anchored case-sensitive regex filters and all data filters with case-insensitive matching, logs the pre-order result count, sorts date and time descending then template and creation timestamp ascending, takes `Count`, and renders each result.
+- `GetPersonalLogs`: loads `GetAll`, applies optional date/time/template anchored case-sensitive regex filters (bounded by `maxSearchPatternLength` and `searchTimeoutMilliseconds`) and all data filters with case-insensitive matching, logs the pre-order result count, sorts date and time descending then template and creation timestamp ascending, takes `Count`, and renders each result.
+- `GetPersonalLogs(request, page, pageSize)`: validates the page and page size against the injected `PersonalLogLimits`, renders the canonically ordered matching set once, groups rendered records into pages by the page size ceiling (`maxPageSize`) and the character budget (`maxFullMemoryPageCharacters`, record estimate `renderedText.Length + recordMetadataReserveCharacters`), and returns a `PagedResult<string>` with the page items plus `page`, `pageSize`, `totalCount`, `totalPages`, `hasMore` and `nextPage`.
 - `GetPersonalLog`: calls `Get(id)` and maps the entity into `GetLogByIdResponse`, replacing null data with an empty dictionary.
 - `UpdatePersonalLog`: gets the entity, applies only non-null scalar request values, creates the data dictionary if necessary, overwrites supplied keys while retaining omitted keys, sets `UpdatedDT`, calls `Update` and `SaveChanges`.
 - `DeletePersonalLog`: calls `Remove(id)` and `SaveChanges`.
+
+## Paged Query Semantics
+
+- The legacy `GetPersonalLogs(request)` path keeps the existing `Take(Count)` behaviour; it stays exempt from the response budget.
+- The paged overload is the only budgeted path: page numbers must be at least 1 and the page size at least 1 and at most `limitsSettings.maxPageSize`, otherwise `ArgumentOutOfRangeException` is thrown.
+- Pagination is opt-in via the explicit `page` and `pageSize` arguments; the caller chooses them. The default `pageSize` for the paged overload comes from `limitsSettings.defaultPageSize` when not supplied by the caller, but the paged overload takes both values explicitly.
+- Canonical ordering is applied before rendering, and pages are grouped from the rendered text lengths, so concatenating all pages reproduces the ordered set exactly.
+- Filter patterns are validated against `maxSearchPatternLength` before compilation and compiled with the configured `searchTimeoutMilliseconds`; invalid syntax and match timeouts surface as `ArgumentException`-derived failures.
 
 ## Important Internal Rules
 `DoesFieldMatch` adds `^` and `$` when absent, so a caller's unanchored pattern still has to match the complete field. Data filters are conjunctive because each dictionary pair adds another `Where`. `BuildLogTexts` catches rendering failures and wraps them with the last record identifier.

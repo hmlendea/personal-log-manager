@@ -22,6 +22,15 @@
 | Update preserves omitted scalar fields and dictionary keys | Update service | Partial-update clients | Data loss or contract change |
 | API operations use configured API key policy | Controller and NuciAPI | All clients | Unauthorised access or incompatibility |
 | Store exists before request handling | Startup | Repository | Startup/request failure |
+| Pagination is opt-in; omitting `page` and `pageSize` preserves the legacy `count` path | `GetLogRequest` and controller | Query consumers | Existing query behaviour changes |
+| Page size does not exceed `limitsSettings.maxPageSize` | Controller and service validation | API consumers | Bad request |
+| A page stays within `limitsSettings.maxFullMemoryPageCharacters` and `pageSize` records | `PersonalLogPageBudget` | Clients and response budgets | Truncated or oversized payloads |
+| Concatenating every page reproduces the ordered matching set exactly once | `PersonalLogPageBudget` grouping | Pagination consumers | Missing or duplicated records |
+| `totalPages` is `0` when nothing matches, otherwise the budgeted page count | `PagedResult` | Pagination consumers | Incorrect continuation |
+| `hasMore` is `page < totalPages` and `nextPage` is `page + 1` only when `hasMore` | `PagedResult` | Pagination consumers | Misleading continuation offer |
+| Reserved `maxSummaryLength` and `maxSummaryPageCharacters` are validated positive and never enforced | `ServiceCollectionExtensions.ValidateLimits` | Configuration contract | Configuration parity breaks |
 
 ## Additional Constraints
 Date and template strings are not validated at create time. `UpdatedDT` changes on every update, including updates with no effective field change. Null stored data becomes an empty dictionary only in structured retrieval and base helper access varies by method. Identifier probing is not atomic across concurrent writers. These are current constraints, not guarantees of a stronger design.
+
+Pagination pages are computed deterministically from the canonical ordering and the current rendered sizes, so inserting or removing a record can shift page boundaries; clients must follow `nextPage` rather than assume stable boundaries. The **reserved** `maxSummaryLength` and `maxSummaryPageCharacters` limits exist for a future metadata-only projection and bound nothing today, so the full rendered page is the only lean read.

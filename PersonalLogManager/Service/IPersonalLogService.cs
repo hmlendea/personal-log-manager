@@ -1,4 +1,5 @@
 using PersonalLogManager.Api.Models;
+using PersonalLogManager.Service.Models;
 
 namespace PersonalLogManager.Service
 {
@@ -7,6 +8,10 @@ namespace PersonalLogManager.Service
         void StorePersonalLog(StoreLogRequest request);
 
         GetLogResponse GetPersonalLogs(GetLogRequest request);
+
+        PagedResult<string> GetPersonalLogs(GetLogRequest request, int page, int pageSize);
+
+        GetLogResponse GetPersonalLogsPage(GetLogRequest request, int page, int pageSize);
 
         GetLogByIdResponse GetPersonalLog(string id);
 

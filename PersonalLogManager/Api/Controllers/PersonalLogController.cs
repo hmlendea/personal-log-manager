@@ -1,3 +1,5 @@
+using System;
+
 using Microsoft.AspNetCore.Mvc;
 
 using NuciAPI.Controllers;
@@ -12,7 +14,8 @@ namespace PersonalLogManager.Api.Controllers
     [ApiController]
     public class PersonalLogController(
         IPersonalLogService service,
-        SecuritySettings securitySettings) : NuciApiController
+        SecuritySettings securitySettings,
+        PersonalLogLimits limits) : NuciApiController
     {
         private NuciApiAuthorisation Authorisation => NuciApiAuthorisation.ApiKey(securitySettings.ApiKey);
 
@@ -25,10 +28,45 @@ namespace PersonalLogManager.Api.Controllers
 
         [HttpGet]
         public ActionResult GetPersonalLogs([FromQuery] GetLogRequest request)
-            => ProcessRequest(
-                request,
-                () => service.GetPersonalLogs(request),
-                Authorisation);
+        {
+            bool isPaginated = request.Page is not null || request.PageSize is not null;
+
+            int page = 1;
+
+            if (request.Page is not null)
+            {
+                page = request.Page.Value;
+            }
+
+            int pageSize = request.Count;
+
+            if (request.PageSize is not null)
+            {
+                pageSize = request.PageSize.Value;
+            }
+            else if (isPaginated)
+            {
+                pageSize = limits.DefaultPageSize;
+            }
+
+            if (isPaginated && (pageSize < 1 || pageSize > limits.MaxPageSize))
+            {
+                return new BadRequestObjectResult(
+                    $"The page size must be between 1 and {limits.MaxPageSize}.");
+            }
+
+            try
+            {
+                return ProcessRequest(
+                    request,
+                    () => BuildResponse(request, page, pageSize, isPaginated),
+                    Authorisation);
+            }
+            catch (ArgumentException exception)
+            {
+                return new BadRequestObjectResult(exception.Message);
+            }
+        }
 
         [HttpGet("{id}")]
         public ActionResult GetPersonalLog([FromRoute] string id)
@@ -55,6 +93,28 @@ namespace PersonalLogManager.Api.Controllers
             DeleteLogRequest request = new() { Identifier = id };
 
             return ProcessRequest(request, () => service.DeletePersonalLog(request), Authorisation);
+        }
+
+        private GetLogResponse BuildResponse(
+            GetLogRequest request,
+            int page,
+            int pageSize,
+            bool isPaginated)
+        {
+            if (!isPaginated)
+            {
+                // The legacy count path stays exempt from the response budget and the page-size ceiling.
+                GetLogResponse legacyResponse = service.GetPersonalLogs(request);
+
+                return new GetLogResponse(
+                    legacyResponse.Logs,
+                    1,
+                    request.Count,
+                    legacyResponse.Count,
+                    0);
+            }
+
+            return service.GetPersonalLogsPage(request, page, pageSize);
         }
     }
 }

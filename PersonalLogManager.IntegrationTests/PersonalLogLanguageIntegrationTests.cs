@@ -11,7 +11,7 @@ using PersonalLogManager.IntegrationTests.Infrastructure;
 namespace PersonalLogManager.IntegrationTests
 {
     [TestFixture]
-    public sealed class PersonalLogLanguageIntegrationTests
+    public sealed class PersonalLogLanguageIntegrationTests : PersonalLogApiTestBase
     {
         [Test]
         public void GivenCustomLanguageInConfiguration_WhenStarting_ThenTheCustomValueIsUsed()
@@ -22,9 +22,9 @@ namespace PersonalLogManager.IntegrationTests
                 ["LanguageSettings:IsLanguageEnforced"] = "true"
             };
 
-            using PersonalLogApiFixture fixture = new(overrides);
+            using PersonalLogApiFixture configuredFixture = new(overrides);
 
-            LanguageSettings settings = fixture.Services.GetRequiredService<LanguageSettings>();
+            LanguageSettings settings = configuredFixture.Services.GetRequiredService<LanguageSettings>();
 
             using (Assert.EnterMultipleScope())
             {
