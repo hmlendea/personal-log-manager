@@ -14,6 +14,7 @@
 | DI and settings registration | [Architecture](architecture.md), [Configuration](configuration.md), [Cross-Cutting](cross-cutting.md) | Covered |
 | `PersonalLogController` and API DTOs | [API Component](components/api.md), [Interfaces](interfaces.md), [HTTP Flow](flows/http-request.md) | Covered |
 | `PersonalLogService` and service interface | [Service Component](components/service.md), [Log Capability](behaviour/log-capability.md) | Covered |
+| Query pagination, response budgets, and the reserved projection | [Query And Rendering](behaviour/query-and-rendering.md), [Interfaces](interfaces.md), [Invariants](invariants.md), [Configuration](configuration.md) | Covered |
 | `PersonalLogEntity` and JSON repository | [Persistence Component](components/persistence.md), [Data Model](data-model.md), [Persistence Flow](flows/persistence.md) | Covered |
 | Domain model and template enum | [Data Model](data-model.md), [Text Building](components/text-building.md) | Covered; exhaustive enum prose intentionally omitted |
 | Mapping extensions | [Data Model](data-model.md), [Cross-Cutting](cross-cutting.md) | Covered |

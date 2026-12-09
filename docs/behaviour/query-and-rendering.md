@@ -31,3 +31,15 @@ If a record cannot map or render, `BuildLogTexts` wraps the exception in `Invali
 
 ## Performance And Ordering
 The repository is fully materialised before filtering, and text is generated only after sorting and count limiting. This avoids rendering excluded records but still makes query memory and CPU proportional to the complete store. Created timestamps are compared as strings, relying on the round-trip format's lexical ordering. Paginated requests render the whole matching set once so that `totalPages` can be computed; the legacy `count` path keeps rendering exactly `count` records, so its cost is unchanged.
+
+## Pagination Invariants
+The paged collection path is governed by invariants recorded in [Invariants](../invariants.md):
+- Pagination is opt-in. Supplying `page` or `pageSize` selects the budgeted path; omitting both preserves the legacy `count` path byte-for-byte, including its `1..100000` range and its exemption from the response budget.
+- Canonical ordering (date descending, time descending, template ascending, creation timestamp ascending) is applied before rendering and before grouping, and it is stable for records with tied timestamps.
+- Pages are grouped greedily from the **rendered** record lengths, so a page never exceeds `limitsSettings.maxFullMemoryPageCharacters` and never holds more than `pageSize` records. The estimate for one record is `renderedText.Length + limitsSettings.recordMetadataReserveCharacters`.
+- Concatenating every page reproduces the ordered matching set exactly, once per record, with no gaps or duplicates.
+- A page beyond the last page returns an empty rendered collection while echoing `page`, `pageSize`, `totalCount` and `totalPages`; `hasMore` is `false` and `nextPage` is `null`.
+- `totalPages` is `0` when nothing matches, and `totalCount` counts matching records before pagination.
+
+## Reserved Metadata-Only Projection
+`limitsSettings.maxSummaryLength` (default `512`) and `limitsSettings.maxSummaryPageCharacters` (default `9000`) are **reserved**. PLM stores no summary and defines no lean projection today, so both are validated positive at startup and never enforced on any path. They are retained for configuration parity with the shared framework and mark the extension point for a future metadata-only projection: a lean collection response that returns per-record metadata and a bounded summary instead of rendered text, bounded by `maxSummaryLength` per record and `maxSummaryPageCharacters` per page. Until that projection exists, the rendered collection is the only lean read, and `maxFullMemoryPageCharacters` is the only page budget exercised.
