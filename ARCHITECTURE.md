@@ -67,7 +67,7 @@ flowchart LR
 
 The principal external boundaries are:
 - **API Client:** Owns request construction and credential presentation, and receives HTTP results from the controller boundary.
-- **Configuration Providers:** Supply the data-store path, authorisation secret, limits, and logger settings through the default ASP.NET Core configuration pipeline.
+- **Configuration Providers:** Supply the data-store path, authorisation secret, limits, language, and logger settings through the default ASP.NET Core configuration pipeline.
 - **Host Filesystem:** Stores the JSON records and configured logger output; deployment operators own access permissions, persistence, and backups.
 - **Nuci Libraries:** Supply request processing, middleware, repository, logging, normalisation, and obfuscation contracts within the process; their internal guarantees remain package-owned.
 
@@ -202,7 +202,7 @@ flowchart LR
 | Interface or Integration | Direction | Contract | Owner | Failure Semantics |
 |--------------------------|-----------|----------|-------|-------------------|
 | Personal Log REST API | Inbound | ASP.NET Core HTTP routes under `/PersonalLog` with request and response DTOs | `PersonalLogController` | `ProcessRequest` applies authorisation; service failures propagate to NuciAPI exception middleware |
-| ASP.NET Core configuration | Inbound | Default host providers bound to `DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, and NuciLog settings | `Startup` and `ServiceCollectionExtensions` | Missing or empty store paths fail store initialisation; invalid limits fail startup with `InvalidOperationException`; other package-owned validation is not defined locally |
+| ASP.NET Core configuration | Inbound | Default host providers bound to `DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, `LanguageSettings`, and NuciLog settings | `Startup` and `ServiceCollectionExtensions` | Missing or empty store paths fail store initialisation; invalid limits or an enforced blank language fail startup with `InvalidOperationException`; other package-owned validation is not defined locally |
 | JSON repository | Bidirectional | `IFileRepository<PersonalLogEntity>` with explicit `SaveChanges` | `PersonalLogService` through NuciDAL adapter | Exceptions inside service operation `try` blocks are logged and rethrown; no retry or fallback is defined |
 | NuciLog output | Outbound | Structured operation events through `ILogger` | `PersonalLogService` and `NuciLogger` | Destination and failure conduct are package-owned and not specialised in this repository |
 
@@ -361,6 +361,7 @@ The repository defines no metrics, distributed traces, health endpoint, or expli
 | `dataStoreSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Select the JSON repository path | Environment-specific files, environment variables, and command-line values can override the committed default |
 | `securitySettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Supply the API-key authorisation value | The committed token is not a secret; inject the genuine value through protected deployment configuration |
 | `limitsSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Bound into a validated `PersonalLogLimits` snapshot that caps content, page, batch and search sizes | Default host configuration precedence applies; every ceiling maps through the `LimitsSettings__` environment prefix |
+| `languageSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Bound into a validated `LanguageSettings` singleton that supplies the advisory MCP language and its enforcement switch | Default host configuration precedence applies; values map through the `LanguageSettings__` environment prefix |
 | `nuciLoggerSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and NuciLog configuration binding | Select logging destinations and options | Default host configuration precedence applies; protect destinations that contain personal metadata |
 | Process culture | Host environment and .NET runtime defaults | Controls decimal parsing and formatting in the shared text builder | No application setting normalises culture; deployment and test-runner cultures can produce different text |
 

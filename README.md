@@ -200,7 +200,7 @@ All settings are loaded from the configuration file. The subsequent keys are rec
 
 | File | Scope | Purpose |
 |------|-------|---------|
-| `appsettings.json` | Application | Data-store path, API key, limits, and logger settings |
+| `appsettings.json` | Application | Data-store path, API key, limits, language, and logger settings |
 
 ### Settings
 
@@ -222,10 +222,12 @@ The subsequent settings are recognised:
 | `limitsSettings` | `maxBatchIdentifiers` | `integer` | `100` | No | Maximum distinct batch identifiers |
 | `limitsSettings` | `maxSearchPatternLength` | `integer` | `256` | No | Maximum filter or search pattern length |
 | `limitsSettings` | `searchTimeoutMilliseconds` | `integer` | `200` | No | Filter and search regex match timeout |
+| `languageSettings` | `language` | `string` | `British English` | No | Language enforced for MCP log data and filter values |
+| `languageSettings` | `isLanguageEnforced` | `bool` | `true` | No | Enables or disables the advisory MCP language enforcement |
 | `nuciLoggerSettings` | `logFilePath` | `string` | `logfile.log` | No | Destination used when file logging is active |
 | `nuciLoggerSettings` | `isFileOutputEnabled` | `bool` | `true` | No | Activates or deactivates file output |
 
-Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`.
+Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`. The `languageSettings` values are also validated while starting: a blank language prevents startup while enforcement is enabled. Language enforcement is advisory, applies only to the language-sensitive Model Context Protocol tool descriptions, and is distinct from the rendering `localisation` query parameter. Environment configuration maps them through the `LanguageSettings__` prefix, for example `LanguageSettings__IsLanguageEnforced`.
 
 ## 🌍 Localisation
 
@@ -311,7 +313,7 @@ This script downloads and executes an external release helper from `https://raw.
 | Directory | Purpose |
 |-----------|---------|
 | `PersonalLogManager/Api/` | Controller and transport request/response models |
-| `PersonalLogManager/Configuration/` | Bound data-store and security settings |
+| `PersonalLogManager/Configuration/` | Bound data-store, security, limit, and language settings |
 | `PersonalLogManager/Data/` | Default JSON store |
 | `PersonalLogManager/DataAccess/` | Persistence entity definitions |
 | `PersonalLogManager/Logging/` | Operation and log-context identifiers |
