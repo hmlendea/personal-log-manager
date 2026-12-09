@@ -21,6 +21,7 @@
 | Logging identifiers and operation statuses | [Cross-Cutting](cross-cutting.md), [Error Handling](error-handling.md) | Covered |
 | Unit tests | [Testing](testing.md) | Covered |
 | Integration fixture and HTTP tests | [Testing](testing.md), [Security](security.md), [Log Capability](behaviour/log-capability.md) | Covered |
+| Architecture and source-convention tests | [Testing](testing.md), [Architecture](architecture.md), [Repository Structure](repository-structure.md) | Covered for the rule set, project sources, and the MCP optional-parameter exemption |
 | Project/package declarations | [Dependencies](dependencies.md), [Build And Deployment](build-and-deployment.md) | Covered |
 | `appsettings.json` | [Configuration](configuration.md) | Covered |
 | `release.sh` | [Build And Deployment](build-and-deployment.md), [Integrations](integrations.md) | Covered |

@@ -18,6 +18,7 @@ docs/                                   Agent-oriented knowledge base
 PersonalLogManager/                     Executable web API
 PersonalLogManager.UnitTests/           Unit tests
 PersonalLogManager.IntegrationTests/    HTTP integration tests
+PersonalLogManager.ArchitectureTests/   ArchUnit.NET and Roslyn fitness tests
 ```
 
 Generated `bin/` and `obj/` directories occur beneath projects after build and restore. They are not source-of-truth inputs and should not receive manual edits.
@@ -52,6 +53,9 @@ A new template normally requires enum support, builder methods in each supported
 
 ## Integration Test Project
 `PersonalLogManager.IntegrationTests/Infrastructure/PersonalLogApiFixture.cs` creates an isolated `WebApplicationFactory<Program>`, injects temporary store and logger paths, disables file logging, and supplies API credentials. The integration test classes exercise middleware, routes, validation, persistence, filtering, rendering, updates, deletion, and lifecycle behaviour.
+
+## Architecture Test Project
+`PersonalLogManager.ArchitectureTests/` holds two kinds of fitness test. `LayerDependencyTests`, `ServiceBoundaryTests`, `ProductionReferenceTests`, and `TextBuilderContractTests` apply ArchUnit.NET rules to the loaded production assembly. `ArchitectureTestSources` builds a `CSharpCompilation` per project from the handwritten sources, and `SourceConventionRules` applies semantic source rules to them, currently the ban on optional parameters except on methods carrying `ModelContextProtocol.Server.McpServerToolAttribute`.
 
 ## Placement Rules
 

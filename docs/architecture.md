@@ -40,6 +40,7 @@ flowchart TD
 | `PersonalLogManager` | Executable web API, application service, persistence entity, text builders, configuration | Depends on Nuci packages |
 | `PersonalLogManager.UnitTests` | NUnit tests for service and text-building behaviour | References application project |
 | `PersonalLogManager.IntegrationTests` | HTTP-level tests using `WebApplicationFactory<Program>` | References application project and ASP.NET Core test host |
+| `PersonalLogManager.ArchitectureTests` | ArchUnit.NET dependency rules over the production assembly, plus Roslyn source-convention rules over all handwritten sources | References application project, ArchUnit.NET, and the Roslyn compiler API |
 
 The solution file is `PersonalLogManager.slnx`. The application targets `net10.0` and uses the Web SDK.
 
