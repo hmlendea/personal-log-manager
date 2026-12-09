@@ -7,13 +7,13 @@
 - Related documents: [Architecture](architecture.md), [Integrations](integrations.md), [Configuration](configuration.md), [Error Handling](error-handling.md).
 
 ## Dependency Injection
-`Startup.ConfigureServices` composes settings, Nuci middleware, and custom services. Settings, repository, service, factory, normaliser, obfuscator, and logger are singleton registrations. Constructor injection carries collaborators into controller, service, and factory. Concrete language builders are created by the factory rather than registered.
+`Startup.ConfigureServices` composes settings, Nuci middleware, and custom services. Settings, the `PersonalLogLimits` snapshot, repository, service, factory, normaliser, obfuscator, and logger are singleton registrations. Constructor injection carries collaborators into controller, service, and factory. Concrete language builders are created by the factory rather than registered.
 
 ## Operation Logging
 `PersonalLogService` logs operation names from `MyOperation`, status values from NuciLog, and selected request metadata from `MyLogInfoKey`. Start events use `Info`; successful completions use `Debug`; caught failures use `Error`. The logger destination and file-output switch are package configuration.
 
 ## Validation
-Data annotations enforce create Date and query Count range. The service adds no domain validator for date/time/template/data values. Persistence accepts arbitrary strings. Query matching and rendering are therefore the first points where several malformed values fail.
+Data annotations enforce create Date and query Count range. `ServiceCollectionExtensions.ValidateLimits` rejects invalid `limitsSettings` at startup with `InvalidOperationException`, covering positive limits, the page-size and response-budget relationships, the content-fit relationship, and the search-timeout range. `ServiceCollectionExtensions.ValidateLanguageSettings` likewise rejects a blank language when enforcement is enabled. The service adds no domain validator for date/time/template/data values. Persistence accepts arbitrary strings. Query matching and rendering are therefore the first points where several malformed values fail.
 
 ## Mapping And Serialisation
 API models are bound and serialised by ASP.NET Core. Mapping extensions convert between string entity fields and typed rendering values. The JSON repository serialises entities. HMAC order attributes provide deterministic field metadata for NuciSecurity.HMAC.

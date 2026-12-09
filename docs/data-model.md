@@ -31,5 +31,13 @@ The application query path uses `ToDomainModel`; identifier retrieval does not a
 ## Template And Data Semantics
 `PersonalLogTemplate` is a large enum covering account, health, household, media, work, device, finance, pet, travel, and other activities. The `Data` dictionary is intentionally open-ended. Template builders interpret well-known keys such as `text`, `platform`, `discriminator`, `amount`, `currency`, `request_id`, and template-specific values. There is no central schema or validation for those keys.
 
+## Write-Time Limits
+The `Data` dictionary is bounded by `limitsSettings` at write time; the full limit-to-domain contract is recorded in [Configuration](configuration.md#limits-settings) and [Interfaces](interfaces.md#limits-and-language-contract). The limits that shape the data are:
+- `maxContentLength` (default `20000`) caps the total character length of a record's `data` values;
+- `maxTagsPerMemory` (default `20`) caps the number of `data` keys;
+- `maxTagLength` (default `64`) caps the length of a single `data` key.
+
+These limits are **write-time** constraints: they never reject a stored record on read, so lowering a limit cannot make existing data unreadable, and they change neither the `PersonalLogEntity` shape nor the stored JSON schema. `maxSummaryLength` and `maxSummaryPageCharacters` are **reserved**: PLM stores no summary and has no metadata-only projection, so they are validated positive at startup and never enforced. Only binding and startup validation are active today; write-path enforcement is part of the write-limit work.
+
 ## Defaults And Nullability
 The API model defaults only `GetLogRequest.Localisation` and `Count`. `PersonalLog` constructors default a null time zone to `UTC`, but service-created entities copy the request time zone directly, so omitted API time zone values remain null in persistence and structured retrieval. This distinction is current behaviour and must not be collapsed without a compatibility decision.
