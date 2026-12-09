@@ -217,7 +217,7 @@ All settings are loaded from the configuration file. The subsequent keys are rec
 
 | File | Scope | Purpose |
 |------|-------|---------|
-| `appsettings.json` | Application | Data-store path, API key, limits, language, and logger settings |
+| `appsettings.json` | Application | Data-store path, API key, limits, language, MCP, and logger settings |
 
 ### Settings
 
@@ -241,10 +241,14 @@ The subsequent settings are recognised:
 | `limitsSettings` | `searchTimeoutMilliseconds` | `integer` | `200` | No | Filter and search regex match timeout |
 | `languageSettings` | `language` | `string` | `British English` | No | Language enforced for MCP log data and filter values |
 | `languageSettings` | `isLanguageEnforced` | `bool` | `true` | No | Enables or disables the advisory MCP language enforcement |
+| `mcpSettings` | `isEnabled` | `bool` | `false` | No | Enables the OAuth-protected Model Context Protocol endpoint at `/mcp` |
+| `mcpSettings` | `authority` | `string` | — | When MCP is enabled | HTTPS OAuth authority that issues MCP bearer tokens |
+| `mcpSettings` | `resource` | `string` | — | When MCP is enabled | HTTPS protected-resource identifier required as the token audience |
+| `mcpSettings` | `requiredScope` | `string` | `logs` | No | Scope a token must grant to reach the MCP endpoint |
 | `nuciLoggerSettings` | `logFilePath` | `string` | `logfile.log` | No | Destination used when file logging is active |
 | `nuciLoggerSettings` | `isFileOutputEnabled` | `bool` | `true` | No | Activates or deactivates file output |
 
-Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`. The `languageSettings` values are also validated while starting: a blank language prevents startup while enforcement is enabled. Language enforcement is advisory, applies only to the language-sensitive Model Context Protocol tool descriptions, and is distinct from the rendering `localisation` query parameter. Environment configuration maps them through the `LanguageSettings__` prefix, for example `LanguageSettings__IsLanguageEnforced`.
+Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`. The `languageSettings` values are also validated while starting: a blank language prevents startup while enforcement is enabled. Language enforcement is advisory, applies only to the language-sensitive Model Context Protocol tool descriptions, and is distinct from the rendering `localisation` query parameter. Environment configuration maps them through the `LanguageSettings__` prefix, for example `LanguageSettings__IsLanguageEnforced`. The `mcpSettings` values are validated only when MCP is enabled: the authority and resource must be absolute HTTPS URIs and `requiredScope` must be non-blank, otherwise startup fails. MCP is disabled by default and, when disabled, `/mcp` is not mapped; an enabled deployment requires OAuth 2.1 bearer tokens rather than the REST API key. Environment configuration maps them through the `McpSettings__` prefix, for example `McpSettings__IsEnabled`.
 
 ## 🌍 Localisation
 

@@ -7,11 +7,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
+using ModelContextProtocol.AspNetCore;
+
 using NuciAPI.Middleware.ExceptionHandling;
 using NuciAPI.Middleware.Logging;
 using NuciAPI.Middleware.Security;
 
 using PersonalLogManager.Configuration;
+using PersonalLogManager.Mcp;
+
+using McpAccess = PersonalLogManager.Mcp.McpAuthenticationExtensions;
 
 namespace PersonalLogManager
 {
@@ -41,7 +46,8 @@ namespace PersonalLogManager
             services
                 .AddConfigurations(Configuration)
                 .AddNuciApiScannerProtection()
-                .AddCustomServices();
+                .AddCustomServices()
+                .AddMcpAuthentication(Configuration);
         }
 
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
@@ -50,7 +56,10 @@ namespace PersonalLogManager
             CreateStoreIfMissing(dataStoreSettings.LogStorePath);
 
             app.UseNuciApiExceptionHandling();
-            app.UseNuciApiScannerProtection();
+            app.UseWhen(
+                context => !context.Request.Path.StartsWithSegments("/mcp") &&
+                    !context.Request.Path.StartsWithSegments("/.well-known/oauth-protected-resource"),
+                branch => branch.UseNuciApiScannerProtection());
             app.UseNuciApiRequestLogging();
 
             if (env.IsDevelopment())
@@ -63,11 +72,18 @@ namespace PersonalLogManager
             app.UseDefaultFiles();
             app.UseStaticFiles();
             app.UseRouting();
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
+                McpSettings settings = app.ApplicationServices.GetRequiredService<McpSettings>();
+
+                if (settings.IsEnabled)
+                {
+                    endpoints.MapMcp("/mcp").RequireAuthorization(McpAccess.PolicyName);
+                }
             });
         }
 

@@ -12,6 +12,8 @@ Untrusted HTTP clients cross into the ASP.NET Core process. The process crosses 
 ## Authentication And Authorisation
 Every controller action supplies `NuciApiAuthorisation.ApiKey(securitySettings.ApiKey)` to `ProcessRequest`. Integration tests verify missing and invalid `Authorization` headers are rejected, and also verify that the configured API key without a `Bearer` scheme is accepted by the package contract. The source defines one shared API key and no users, roles, scopes, per-record ownership, or authorisation differences between operations.
 
+The optional MCP surface is independent. When `mcpSettings:isEnabled` is `true`, `/mcp` requires a signed OAuth 2.1 bearer token validated by the `McpBearer` scheme, with HTTPS authority and resource URIs, matching issuer and audience, a valid lifetime, and the configured `logs` scope by default. The REST API key is not accepted by the MCP policy. MCP is disabled by default and the route is not mapped when disabled; protected-resource metadata remains available for an enabled deployment.
+
 ## Input Risks And Controls
 ASP.NET Core model binding and data annotations validate required Date and query Count range. The service accepts caller-supplied regex patterns, arbitrary dictionary keys/values, template strings, and date/time strings. Regexes are anchored but not otherwise constrained; invalid or expensive patterns can produce errors or resource use. Template-specific direct dictionary access can raise exceptions for absent required keys.
 

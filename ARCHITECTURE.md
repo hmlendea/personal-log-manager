@@ -340,6 +340,8 @@ Date, time, and template filters are interpreted as case-sensitive regular expre
 
 Every controller action supplies an API-key authorisation policy to `NuciApiController.ProcessRequest`. The key is bound from `securitySettings.apiKey`; the committed configuration contains a substitution token rather than a deployable secret. Deployments must inject the genuine value outside source control.
 
+The optional Model Context Protocol surface is independent of the REST API key. When `mcpSettings:isEnabled` is `true`, `/mcp` requires a signed OAuth 2.1 bearer token validated by the `McpBearer` scheme against the configured HTTPS authority and resource and a required scope (default `logs`); the REST key is never accepted there. MCP is disabled by default and, when disabled, the endpoint is not mapped at all.
+
 Scanner protection precedes routing, HTTP requests pass through HTTPS-redirection middleware, and CORS permits only the explicit localhost origins in `Startup`. Request content remains untrusted at ingress. The JSON store and operational logs can contain personal information or personal metadata; this repository configures no at-rest protection, so filesystem permissions, secret management, backup protection, and retention remain operator responsibilities.
 
 ### Error Handling
@@ -362,6 +364,7 @@ The repository defines no metrics, distributed traces, health endpoint, or expli
 | `securitySettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Supply the API-key authorisation value | The committed token is not a secret; inject the genuine value through protected deployment configuration |
 | `limitsSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Bound into a validated `PersonalLogLimits` snapshot that caps content, page, batch and search sizes | Default host configuration precedence applies; every ceiling maps through the `LimitsSettings__` environment prefix |
 | `languageSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Bound into a validated `LanguageSettings` singleton that supplies the advisory MCP language and its enforcement switch | Default host configuration precedence applies; values map through the `LanguageSettings__` environment prefix |
+| `mcpSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and default ASP.NET Core providers | Bound into `McpSettings`, which enables and protects the OAuth 2.1 MCP endpoint at `/mcp` | Disabled by default; an enabled deployment requires HTTPS authority and resource URIs plus a non-blank scope, supplied through protected configuration |
 | `nuciLoggerSettings` | [appsettings.json](PersonalLogManager/appsettings.json) and NuciLog configuration binding | Select logging destinations and options | Default host configuration precedence applies; protect destinations that contain personal metadata |
 | Process culture | Host environment and .NET runtime defaults | Controls decimal parsing and formatting in the shared text builder | No application setting normalises culture; deployment and test-runner cultures can produce different text |
 

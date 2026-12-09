@@ -6,6 +6,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace PersonalLogManager.IntegrationTests.Infrastructure
 {
@@ -28,11 +29,18 @@ namespace PersonalLogManager.IntegrationTests.Infrastructure
         private readonly WebApplicationFactory<Program> factory;
 
         public PersonalLogApiFixture()
-            : this([])
+            : this([], _ => { })
         {
         }
 
         public PersonalLogApiFixture(IEnumerable<KeyValuePair<string, string?>> settingsOverrides)
+            : this(settingsOverrides, _ => { })
+        {
+        }
+
+        public PersonalLogApiFixture(
+            IEnumerable<KeyValuePair<string, string?>> settingsOverrides,
+            Action<IServiceCollection> configureServices)
         {
             Dictionary<string, string?> settings = new()
             {
@@ -52,6 +60,7 @@ namespace PersonalLogManager.IntegrationTests.Infrastructure
                 builder.UseEnvironment("Testing");
                 builder.ConfigureAppConfiguration((_, configuration) =>
                     configuration.AddInMemoryCollection(settings));
+                builder.ConfigureServices(configureServices);
             });
 
             Client = factory.CreateClient(new WebApplicationFactoryClientOptions

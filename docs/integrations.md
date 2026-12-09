@@ -12,6 +12,9 @@ The Web SDK supplies hosting, configuration providers, MVC model binding, data-a
 ## NuciAPI
 NuciAPI controller and middleware packages provide `NuciApiController`, `ProcessRequest`, API-key authorisation, scanner protection, exception handling, and request logging. The controller supplies `SecuritySettings.ApiKey` to the authorisation policy. Middleware is ordered before routing and endpoint execution as configured in `Startup`; exact status envelopes and scanner rules are package-owned.
 
+## Model Context Protocol
+`ModelContextProtocol.AspNetCore` supplies the optional stateless Streamable HTTP transport at `/mcp`, protected-resource metadata, authentication forwarding, and tool-host registration. `Microsoft.AspNetCore.Authentication.JwtBearer` validates the configured OAuth bearer tokens. MCP is enabled only when `mcpSettings:isEnabled` is true; authority and resource must use HTTPS, and the configured scope is enforced by the application policy. The MCP host and the REST API share the ASP.NET Core process but use independent authentication schemes.
+
 ## NuciDAL
 NuciDAL provides `EntityBase`, `IFileRepository<T>`, and `JsonRepository<T>`. Personal Log Manager supplies the entity type and path, invokes repository methods, and explicitly calls `SaveChanges`. File locking, JSON serialisation details, transaction semantics, and repository exception types are external behaviour.
 
