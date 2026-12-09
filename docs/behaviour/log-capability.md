@@ -17,6 +17,8 @@ An empty repository or no matches returns an empty `logs` sequence and count zer
 ## Retrieve
 `GET /PersonalLog/{id}` calls repository `Get(id)` and copies stored fields into `GetLogByIdResponse`. Null entity data becomes an empty dictionary. It does not parse the date, time, or template and does not render text. Unknown identifier behaviour is delegated to NuciDAL and NuciAPI exception translation.
 
+The service batch capability accepts a non-empty identifier sequence, trims values, removes case-insensitive duplicates while preserving first-request order, and rejects blank identifiers or more than `limitsSettings.maxBatchIdentifiers` distinct values. Known records are returned in request order. Unknown records are listed in `missingIds`; known records that would exceed `limitsSettings.maxResponseCharacters` are listed in `omittedIds`. Batch records use the same structured response shape as single-record retrieval.
+
 ## Update
 `PUT /PersonalLog/{id}` assigns the route id to the request, authorises it, then loads the entity. Non-null Date, Time, TimeZone, and Template values replace existing values. A non-null Data dictionary is merged key by key. `UpdatedDT` is replaced with the current UTC round-trip timestamp, then `Update` and `SaveChanges` execute. There is no explicit no-op branch and no field-level validation beyond transport validation.
 

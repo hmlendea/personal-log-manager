@@ -16,6 +16,8 @@
 | PUT | `/PersonalLog/{id}` | `UpdateLogRequest` JSON | Success after partial update and save |
 | DELETE | `/PersonalLog/{id}` | Route identifier | Success after remove and save |
 
+The service batch capability returns structured records in requested order, plus separate `missingIds` and `omittedIds` collections. Its REST route is added in Commit 3.2; this commit exposes only the service contract.
+
 All operations pass through NuciAPI authorisation and request processing. Exact generic success/error envelope behaviour belongs to NuciAPI.
 
 ## Request Semantics
@@ -24,7 +26,7 @@ All operations pass through NuciAPI authorisation and request processing. Exact 
 Update route identifiers override any body `Identifier`. Non-null scalar values replace stored values. Supplied dictionary keys overwrite matching values and add new keys; omitted keys remain.
 
 ## Internal Contracts
-`IPersonalLogService` exposes the five use cases consumed by the controller. `IFileRepository<PersonalLogEntity>` supplies `GetAll`, `Get`, `ContainsId`, `Add`, `Update`, `Remove`, and `SaveChanges` through NuciDAL. `IPersonalLogTextBuilderFactory.BuildLogText` accepts a typed `PersonalLog` and localisation code and returns a sentence.
+`IPersonalLogService` exposes the six use cases consumed by the controller, including ordered batch retrieval by identifiers. `IFileRepository<PersonalLogEntity>` supplies `GetAll`, `Get`, `ContainsId`, `Add`, `Update`, `Remove`, and `SaveChanges` through NuciDAL. `IPersonalLogTextBuilderFactory.BuildLogText` accepts a typed `PersonalLog` and localisation code and returns a sentence.
 
 ## HMAC Ordering
 `HmacOrder` values define deterministic field order for NuciSecurity.HMAC integration. Store fields are ordered Date, Time, TimeZone, Template, Data. Query fields are Date, Time, Template, Localisation, Data, Count, Page, PageSize. Structured response fields are Id, Date, Time, TimeZone, Template, Data, CreatedDateTime, UpdatedDateTime. Pagination metadata is excluded from HMAC signing. Update request fields omit an HMAC order for `Identifier` because the route assigns it and order starts at Date.

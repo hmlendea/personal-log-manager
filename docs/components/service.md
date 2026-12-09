@@ -20,6 +20,7 @@ The service receives `IPersonalLogTextBuilderFactory`, `IFileRepository<Personal
 - `GetPersonalLogs`: loads `GetAll`, applies optional date/time/template anchored case-sensitive regex filters (bounded by `maxSearchPatternLength` and `searchTimeoutMilliseconds`) and all data filters with case-insensitive matching, logs the pre-order result count, sorts date and time descending then template and creation timestamp ascending, takes `Count`, and renders each result.
 - `GetPersonalLogs(request, page, pageSize)`: validates the page and page size against the injected `PersonalLogLimits`, renders the canonically ordered matching set once, groups rendered records into pages by the page size ceiling (`maxPageSize`) and the character budget (`maxFullMemoryPageCharacters`, record estimate `renderedText.Length + recordMetadataReserveCharacters`), and returns a `PagedResult<string>` with the page items plus `page`, `pageSize`, `totalCount`, `totalPages`, `hasMore` and `nextPage`.
 - `GetPersonalLog`: calls `Get(id)` and maps the entity into `GetLogByIdResponse`, replacing null data with an empty dictionary.
+- `GetPersonalLogsByIds`: trims and case-insensitively de-duplicates identifiers while preserving request order, enforces `maxBatchIdentifiers`, classifies missing records, and includes found records until `maxResponseCharacters` is reached; remaining found identifiers are reported as omitted.
 - `UpdatePersonalLog`: gets the entity, applies only non-null scalar request values, creates the data dictionary if necessary, overwrites supplied keys while retaining omitted keys, sets `UpdatedDT`, calls `Update` and `SaveChanges`.
 - `DeletePersonalLog`: calls `Remove(id)` and `SaveChanges`.
 
@@ -30,6 +31,7 @@ The service receives `IPersonalLogTextBuilderFactory`, `IFileRepository<Personal
 - Pagination is opt-in via the explicit `page` and `pageSize` arguments; the caller chooses them. The default `pageSize` for the paged overload comes from `limitsSettings.defaultPageSize` when not supplied by the caller, but the paged overload takes both values explicitly.
 - Canonical ordering is applied before rendering, and pages are grouped from the rendered text lengths, so concatenating all pages reproduces the ordered set exactly.
 - Filter patterns are validated against `maxSearchPatternLength` before compilation and compiled with the configured `searchTimeoutMilliseconds`; invalid syntax and match timeouts surface as `ArgumentException`-derived failures.
+- Batch response size is estimated without JSON serialisation by summing structured field lengths, JSON overhead, and `recordMetadataReserveCharacters`; the estimate is intentionally conservative.
 
 ## Important Internal Rules
 `DoesFieldMatch` adds `^` and `$` when absent, so a caller's unanchored pattern still has to match the complete field. Data filters are conjunctive because each dictionary pair adds another `Where`. `BuildLogTexts` catches rendering failures and wraps them with the last record identifier.
