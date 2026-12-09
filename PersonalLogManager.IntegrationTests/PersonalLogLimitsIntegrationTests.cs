@@ -11,7 +11,7 @@ using PersonalLogManager.Service;
 namespace PersonalLogManager.IntegrationTests
 {
     [TestFixture]
-    public sealed class PersonalLogLimitsIntegrationTests
+    public sealed class PersonalLogLimitsIntegrationTests : PersonalLogApiTestBase
     {
         [Test]
         public void GivenCustomLimitsInConfiguration_WhenStarting_ThenTheCustomValuesAreUsed()

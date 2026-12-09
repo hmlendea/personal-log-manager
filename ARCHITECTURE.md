@@ -149,7 +149,7 @@ The principal runtime sequence is:
 |-----------|----------------|------------------------|-----------------------|
 | `Program` and `Startup` | Construct the host, register services, initialise the store, and compose middleware | ASP.NET Core, configuration, service-registration extensions | Host-owned for process startup and composition |
 | NuciAPI middleware | Translate exceptions, apply scanner protection, and record requests | ASP.NET Core pipeline, NuciAPI middleware packages | One configured process pipeline |
-| `PersonalLogController` | Expose `/PersonalLog`, bind route and request models, apply API-key policy, and delegate use cases | `IPersonalLogService`, `SecuritySettings`, `NuciApiController` | Activated by ASP.NET Core for requests |
+| `PersonalLogController` | Expose `/PersonalLog`, bind route and request models, normalise pagination, apply API-key policy, and delegate use cases | `IPersonalLogService`, `SecuritySettings`, `PersonalLogLimits`, `NuciApiController` | Activated by ASP.NET Core for requests |
 | `PersonalLogService` | Coordinate create, query, retrieve, update, and delete operations | Repository, text-builder factory, logger, mapping extensions, API models | Singleton registered by the composition root |
 | `JsonRepository<PersonalLogEntity>` | Implement identifier lookup, enumeration, mutation, and explicit persistence | NuciDAL, `DataStoreSettings.LogStorePath`, host filesystem | Singleton registered as `IFileRepository<PersonalLogEntity>` |
 | `PersonalLogTextBuilderFactory` | Select a language builder, dispatch by template, format the prefix, and normalise output | NuciText normaliser and obfuscator, concrete builders | Singleton factory; concrete builders are created per rendering invocation |
@@ -369,7 +369,7 @@ The repository defines no metrics, distributed traces, health endpoint, or expli
 
 The repository, application service, text-builder factory, text utilities, and logger are registered as singletons. Controller operations and file-repository calls are synchronous. Repository-owned code contains no explicit synchronisation, queue, backpressure mechanism, or request-level resource bound; effective thread and cross-process safety depends partly upon the external repository and logger implementations.
 
-Queries call `GetAll` and then filter, order, and limit in application memory. Their processing and allocation costs therefore increase with total stored records, even when the requested response count is minor. The singleton service also shares its identifier generator across requests.
+Queries call `GetAll` and then filter, order, and limit in application memory. Paginated queries render the complete filtered set once to compute deterministic character-budgeted pages and totals; their processing and allocation costs therefore increase with total stored records. Legacy count-only queries retain their existing limited rendering path. The singleton service also shares its identifier generator across requests.
 
 ## 🧭 Dependency Direction and Rules
 
@@ -448,7 +448,7 @@ Persistent state resides on the host filesystem. The repository contains no data
 
 | Contract | Owner | Invariant | Verification | Change Policy |
 |----------|-------|-----------|--------------|---------------|
-| Personal Log REST resource | `PersonalLogController` | Methods and routes remain `POST /PersonalLog`, `GET /PersonalLog`, and `GET`, `PUT`, or `DELETE /PersonalLog/{id}` | Controller source review; no automated host-level integration suite is present | Coordinate incompatible route or DTO revisions with clients |
+| Personal Log REST resource | `PersonalLogController` | Methods and routes remain `POST /PersonalLog`, paginated or legacy `GET /PersonalLog`, and `GET`, `PUT`, or `DELETE /PersonalLog/{id}` | Controller source review and pagination integration tests | Coordinate incompatible route or DTO revisions with clients |
 | Log identifier | `PersonalLogService` | Newly stored identifiers use `L` followed by nine decimal digits and are checked for repository presence | Service unit tests and source review | Preserve accepted identifiers; migrate clients and stored references before format changes |
 | Persisted log entity | `PersonalLogEntity`, mapping, and NuciDAL adapter | Existing date, optional time, template, timestamp, and data values remain parseable by mapping and rendering code | Unit coverage for service and rendering; concrete serialisation lacks dedicated integration coverage | Provide migration or backward-compatible parsing before incompatible schema changes |
 | Template dispatch | `PersonalLogTextBuilderFactory` and localised builders | Every renderable `PersonalLogTemplate` has a public `Build{Template}LogText` method on each supported builder | Factory and language-builder unit tests | Add all builder methods and tests in the same revision as an enumeration value |

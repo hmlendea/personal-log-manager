@@ -136,6 +136,18 @@ namespace PersonalLogManager.Service
             }
         }
 
+        public GetLogResponse GetPersonalLogsPage(GetLogRequest request, int page, int pageSize)
+        {
+            PagedResult<string> result = GetPersonalLogs(request, page, pageSize);
+
+            return new GetLogResponse(
+                result.Items,
+                result.Page,
+                result.PageSize,
+                result.TotalCount,
+                result.TotalPages);
+        }
+
         public PagedResult<string> GetPersonalLogs(GetLogRequest request, int page, int pageSize)
         {
             ValidatePaging(page, pageSize);

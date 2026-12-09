@@ -102,6 +102,8 @@ Supported query parameters:
 - `template`
 - `localisation`, which defaults to `en`
 - `count`, which defaults to `1` and accepts `1..100000`
+- `page`, which opts into budgeted pagination and defaults to `1`
+- `pageSize`, which opts into budgeted pagination and defaults to `limitsSettings.defaultPageSize`, up to `limitsSettings.maxPageSize`
 - `data`, for clients that support dictionary-style query serialisation
 
 Example request:
@@ -117,9 +119,17 @@ Success response:
   "logs": [
     "L123456789 2026-04-23: 19:10 Europe/Bucharest: I drank 300 ml of water"
   ],
-  "count": 1
+  "count": 1,
+  "page": 1,
+  "pageSize": 1,
+  "totalCount": 1,
+  "totalPages": 1,
+  "hasMore": false,
+  "nextPage": null
 }
 ```
+
+Supplying `page` or `pageSize` returns a character-budgeted page in canonical order and exposes the pagination metadata shown above. A page beyond the last page is successful and empty. Omitting both fields preserves the legacy `count` behaviour and response budget exemption; the metadata is echoed with `page = 1`, `pageSize = count`, the returned count, `totalPages = 0`, and no continuation.
 
 ### Retrieve a Log
 
@@ -173,8 +183,9 @@ Logs are persisted as JSON records at the configured `logStorePath`. Stored valu
 ## ⚠️ Known Limitations
 
 - The JSON repository loads all records before applying query filters, ordering, and count limitation.
+- Paginated queries render the complete filtered set once to compute budget-grouped totals; use the legacy count-only path only for compatibility.
 - Multiple processes writing the same store are not a verified deployment configuration.
-- Filters are caller-supplied regular expressions; invalid or computationally expensive patterns can fail or delay requests.
+- Filters are caller-supplied regular expressions; length and timeout bounds reject invalid or computationally expensive patterns.
 - Decimal parsing and formatting depend upon the process culture, and comma-decimal cultures can produce different rendered values.
 - The repository defines no schema migration, automatic backup, archival, or repair process.
 

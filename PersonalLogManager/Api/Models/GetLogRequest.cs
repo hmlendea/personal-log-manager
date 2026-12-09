@@ -25,5 +25,12 @@ namespace PersonalLogManager.Api.Models
         [HmacOrder(6)]
         [Range(1, 100000)]
         public int Count { get; set; } = 1;
+
+        [HmacOrder(7)]
+        [Range(1, int.MaxValue)]
+        public int? Page { get; set; }
+
+        [HmacOrder(8)]
+        public int? PageSize { get; set; }
     }
 }

@@ -11,26 +11,12 @@ using PersonalLogManager.IntegrationTests.Infrastructure;
 namespace PersonalLogManager.IntegrationTests
 {
     [TestFixture]
-    public class PersonalLogApiIntegrationTests
+    public class PersonalLogApiIntegrationTests : PersonalLogApiTestBase
     {
         private const string FirstDate = "2026-09-18";
         private const string SecondDate = "2026-09-19";
         private const string TextTemplate = "Text";
         private const string WaterDrinkingTemplate = "WaterDrinking";
-
-        private PersonalLogApiFixture fixture = null!;
-
-        [SetUp]
-        public void SetUp()
-        {
-            fixture = new PersonalLogApiFixture();
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            fixture.Dispose();
-        }
 
         [Test]
         public async Task GivenNoAuthorisationHeader_WhenPostingLog_ThenReturnsUnauthorized()
@@ -305,40 +291,6 @@ namespace PersonalLogManager.IntegrationTests
             HttpResponseMessage response = await fixture.Client.GetAsync("/PersonalLog?count=10");
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.InternalServerError));
-        }
-
-        private async Task<string> CreateLogAsync(
-            string date,
-            string? time = null,
-            string? timeZone = null,
-            string? template = null,
-            Dictionary<string, string>? data = null)
-        {
-            HttpResponseMessage createResponse = await fixture.Client.PostAsJsonAsync(
-                "/PersonalLog",
-                new
-                {
-                    date,
-                    time,
-                    timeZone,
-                    template,
-                    data
-                });
-
-            Assert.That(createResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-
-            JsonDocument response = await GetJsonAsync($"/PersonalLog?date={date}&count=100");
-            string logText = response.RootElement.GetProperty("logs")[0].GetString()!;
-
-            return logText[..10];
-        }
-
-        private async Task<JsonDocument> GetJsonAsync(string path)
-        {
-            HttpResponseMessage response = await fixture.Client.GetAsync(path);
-
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-            return (await response.Content.ReadFromJsonAsync<JsonDocument>())!;
         }
     }
 }

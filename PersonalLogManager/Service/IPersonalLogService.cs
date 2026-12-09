@@ -11,6 +11,8 @@ namespace PersonalLogManager.Service
 
         PagedResult<string> GetPersonalLogs(GetLogRequest request, int page, int pageSize);
 
+        GetLogResponse GetPersonalLogsPage(GetLogRequest request, int page, int pageSize);
+
         GetLogByIdResponse GetPersonalLog(string id);
 
         void UpdatePersonalLog(UpdateLogRequest request);

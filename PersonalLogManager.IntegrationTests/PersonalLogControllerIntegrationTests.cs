@@ -10,21 +10,8 @@ using PersonalLogManager.IntegrationTests.Infrastructure;
 namespace PersonalLogManager.IntegrationTests
 {
     [TestFixture]
-    public class PersonalLogControllerIntegrationTests
+    public class PersonalLogControllerIntegrationTests : PersonalLogApiTestBase
     {
-        private PersonalLogApiFixture fixture = null!;
-
-        [SetUp]
-        public void SetUp()
-        {
-            fixture = new PersonalLogApiFixture();
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            fixture.Dispose();
-        }
 
         [Test]
         public async Task GivenValidLog_WhenCreatingQueryingRetrievingAndDeleting_ThenTheCompleteLifecycleSucceeds()
