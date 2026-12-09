@@ -30,4 +30,27 @@ Update route identifiers override any body `Identifier`. Non-null scalar values 
 `HmacOrder` values define deterministic field order for NuciSecurity.HMAC integration. Store fields are ordered Date, Time, TimeZone, Template, Data. Query fields are Date, Time, Template, Localisation, Data, Count. Structured response fields are Id, Date, Time, TimeZone, Template, Data, CreatedDateTime, UpdatedDateTime. Update request fields omit an HMAC order for `Identifier` because the route assigns it and order starts at Date.
 
 ## Configuration Contract
-The recognised local keys are `dataStoreSettings:logStorePath`, `securitySettings:apiKey`, `nuciLoggerSettings:logFilePath`, and `nuciLoggerSettings:isFileOutputEnabled`. See [Configuration](configuration.md).
+The recognised local keys are `dataStoreSettings:logStorePath`, `securitySettings:apiKey`, the thirteen `limitsSettings:*` keys, `languageSettings:language`, `languageSettings:isLanguageEnforced`, `nuciLoggerSettings:logFilePath`, and `nuciLoggerSettings:isFileOutputEnabled`. See [Configuration](configuration.md).
+
+## Limits And Language Contract
+`limitsSettings` and `languageSettings` are bound once at startup and validated before the host runs; an invalid value stops startup with `InvalidOperationException`. The limit-to-domain mapping, defaults, validation rules and reserved keys are recorded in [Configuration](configuration.md#limits-settings) and form the stable contract every read and write path must satisfy.
+
+| Limit | Default | PLM meaning | Enforcement boundary |
+|-------|---------|-------------|----------------------|
+| `maxContentLength` | `20000` | Total length of a record's `data` values | Write (`POST`/`PUT`) |
+| `maxTagsPerMemory` | `20` | Number of `data` keys per record | Write (`POST`/`PUT`) |
+| `maxTagLength` | `64` | Length of a single `data` key | Write (`POST`/`PUT`) |
+| `maxSearchPatternLength` | `256` | Length of any filter/search regular expression | Read (filters) |
+| `searchTimeoutMilliseconds` | `200` | Regex match timeout for filter/search evaluation | Read (filters) |
+| `maxResponseCharacters` | `24000` | Hard cap on any single response payload | Read (all responses) |
+| `maxFullMemoryPageCharacters` | `21000` | Page budget for full rendered records | Read (pagination) |
+| `recordMetadataReserveCharacters` | `256` | Per-record metadata estimation reserve | Read (pagination and batch) |
+| `defaultPageSize` | `50` | `pageSize` used when a paginated request omits it | Read (pagination) |
+| `maxPageSize` | `200` | Maximum `pageSize` | Read (pagination) |
+| `maxBatchIdentifiers` | `100` | Distinct identifiers per batch, after de-duplication | Read (batch) |
+| `maxSummaryLength` | `512` | Reserved; no summary is stored | None; validated positive only |
+| `maxSummaryPageCharacters` | `9000` | Reserved; no metadata-only projection exists | None; validated positive only |
+
+Limits are **write-time** constraints on the write path and bound only the response payload on the read path. Reads never reject a stored record that exceeds a write-time limit, so lowering a limit cannot make existing data unreadable, and no limit changes the stored JSON schema. `PersonalLogService` re-validates write inputs independently of the controller, so direct service callers cannot bypass the limits. Only binding and startup validation are active today; the enforcement-boundary column records the contract that later work must satisfy.
+
+`languageSettings` governs the advisory language expected of log data and filter values on the Model Context Protocol surface. It is distinct from the rendering `localisation` query parameter, never inspects or rewrites stored records, and has no effect on the REST surface.

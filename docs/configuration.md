@@ -61,6 +61,26 @@ No genuine secret is present in the repository. Deployment must supply the API k
 
 `maxContentLength` maps to the total length of a record's `data` values; `maxTagsPerMemory` and `maxTagLength` map to the number of `data` keys and their length. Two keys are **reserved** because PLM has no equivalent concept: `maxSummaryLength` (no summary) and `maxSummaryPageCharacters` (no separate lean projection). Reserved keys are validated positive at startup and never enforced; they preserve schema parity and mark the extension point for a future metadata-only projection.
 
+The stable limit-to-domain contract, including the boundary each limit governs, is:
+
+| Limit | Default | PLM meaning | Enforcement boundary |
+|-------|---------|-------------|----------------------|
+| `maxContentLength` | `20000` | Total length of a record's `data` values | Write (`POST`/`PUT`) |
+| `maxSummaryLength` | `512` | Reserved; no summary is stored | None; validated positive only |
+| `maxResponseCharacters` | `24000` | Hard cap on any single response payload | Read (all responses) |
+| `maxFullMemoryPageCharacters` | `21000` | Page budget for full rendered records | Read (pagination) |
+| `maxSummaryPageCharacters` | `9000` | Reserved; no metadata-only projection exists | None; validated positive only |
+| `recordMetadataReserveCharacters` | `256` | Per-record metadata estimation reserve | Read (pagination and batch) |
+| `maxTagsPerMemory` | `20` | Number of `data` keys per record | Write (`POST`/`PUT`) |
+| `maxTagLength` | `64` | Length of a single `data` key | Write (`POST`/`PUT`) |
+| `defaultPageSize` | `50` | `pageSize` used when a paginated request omits it | Read (pagination) |
+| `maxPageSize` | `200` | Maximum `pageSize` | Read (pagination) |
+| `maxBatchIdentifiers` | `100` | Distinct identifiers per batch, after de-duplication | Read (batch) |
+| `maxSearchPatternLength` | `256` | Length of any filter/search regular expression | Read (filters) |
+| `searchTimeoutMilliseconds` | `200` | Regex match timeout for filter/search evaluation | Read (filters) |
+
+Only binding and startup validation are active today; the enforcement-boundary column records the contract that the pagination, batch-retrieval and write-limit work must satisfy.
+
 ### Environment variables
 
 Every property maps through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize=50` and `LimitsSettings__MaxPageSize=200`.
