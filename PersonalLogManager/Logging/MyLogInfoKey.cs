@@ -19,5 +19,11 @@ namespace PersonalLogManager.Logging
         public static LogInfoKey Localisation => new MyLogInfoKey(nameof(Localisation));
 
         public static LogInfoKey Count => new MyLogInfoKey(nameof(Count));
+
+        public static LogInfoKey Page => new MyLogInfoKey(nameof(Page));
+
+        public static LogInfoKey PageSize => new MyLogInfoKey(nameof(PageSize));
+
+        public static LogInfoKey TotalCount => new MyLogInfoKey(nameof(TotalCount));
     }
 }

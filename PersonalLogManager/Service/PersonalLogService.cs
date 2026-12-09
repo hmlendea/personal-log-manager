@@ -13,6 +13,7 @@ using PersonalLogManager.Api.Models;
 using PersonalLogManager.DataAccess.DataObjects;
 using PersonalLogManager.Logging;
 using PersonalLogManager.Service.Mapping;
+using PersonalLogManager.Service.Models;
 using PersonalLogManager.Service.TextBuilding;
 
 namespace PersonalLogManager.Service
@@ -20,7 +21,8 @@ namespace PersonalLogManager.Service
     public class PersonalLogService(
         IPersonalLogTextBuilderFactory logTextBuilder,
         IFileRepository<PersonalLogEntity> repository,
-        ILogger logger) : IPersonalLogService
+        ILogger logger,
+        PersonalLogLimits limits) : IPersonalLogService
     {
         private static int MaxLogIdValue => 1000000000;
 
@@ -106,36 +108,15 @@ namespace PersonalLogManager.Service
 
             try
             {
-                IEnumerable<PersonalLogEntity> logs = repository.GetAll();
-
-                if (!string.IsNullOrWhiteSpace(request.Date))
-                {
-                    logs = logs.Where(log => DoesFieldMatch(log.Date, request.Date));
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.Time))
-                {
-                    logs = logs.Where(log => DoesFieldMatch(log.Time, request.Time));
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.Template))
-                {
-                    logs = logs.Where(log => DoesFieldMatch(log.Template, request.Template));
-                }
-
-                logs = FilterByRequestData(logs, request.Data);
+                IEnumerable<PersonalLogEntity> filtered = LoadFilteredLogs(request);
 
                 logger.Debug(
                     MyOperation.GetPersonalLogs,
                     OperationStatus.Success,
                     logInfos,
-                    new LogInfo(MyLogInfoKey.Count, logs.Count()));
+                    new LogInfo(MyLogInfoKey.Count, filtered.Count()));
 
-                IEnumerable<PersonalLogEntity> sorted = logs
-                    .OrderByDescending(log => log.Date)
-                    .ThenByDescending(log => log.Time)
-                    .ThenBy(log => log.Template)
-                    .ThenBy(log => log.CreatedDT)
+                IEnumerable<PersonalLogEntity> sorted = SortLogs(filtered)
                     .Take(request.Count);
 
                 return new()
@@ -152,6 +133,113 @@ namespace PersonalLogManager.Service
                     logInfos);
 
                 throw;
+            }
+        }
+
+        public PagedResult<string> GetPersonalLogs(GetLogRequest request, int page, int pageSize)
+        {
+            ValidatePaging(page, pageSize);
+
+            IEnumerable<LogInfo> logInfos =
+            [
+                new(MyLogInfoKey.Template, request.Template),
+                new(MyLogInfoKey.Date, request.Date),
+                new(MyLogInfoKey.Time, request.Time),
+                new(MyLogInfoKey.Localisation, request.Localisation),
+                new(MyLogInfoKey.Page, page),
+                new(MyLogInfoKey.PageSize, pageSize)
+            ];
+
+            logger.Info(
+                MyOperation.GetPersonalLogs,
+                OperationStatus.Started,
+                logInfos);
+
+            try
+            {
+                IEnumerable<PersonalLogEntity> sorted = SortLogs(LoadFilteredLogs(request));
+
+                List<string> renderedLogs = [.. BuildLogTexts(sorted, request.Localisation)];
+
+                PagedResult<string> result = PersonalLogPageBudget.GetPage(
+                    renderedLogs,
+                    page,
+                    pageSize,
+                    limits);
+
+                logger.Debug(
+                    MyOperation.GetPersonalLogs,
+                    OperationStatus.Success,
+                    logInfos,
+                    new LogInfo(MyLogInfoKey.TotalCount, result.TotalCount));
+
+                return result;
+            }
+            catch (Exception exception)
+            {
+                logger.Error(
+                    MyOperation.GetPersonalLogs,
+                    OperationStatus.Failure,
+                    exception,
+                    logInfos);
+
+                throw;
+            }
+        }
+
+        private IEnumerable<PersonalLogEntity> LoadFilteredLogs(GetLogRequest request)
+        {
+            IEnumerable<PersonalLogEntity> logs = repository.GetAll();
+
+            if (!string.IsNullOrWhiteSpace(request.Date))
+            {
+                logs = logs.Where(log => DoesFieldMatch(log.Date, request.Date, RegexOptions.None));
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Time))
+            {
+                logs = logs.Where(log => DoesFieldMatch(log.Time, request.Time, RegexOptions.None));
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Template))
+            {
+                logs = logs.Where(log => DoesFieldMatch(log.Template, request.Template, RegexOptions.None));
+            }
+
+            return FilterByRequestData(logs, request.Data);
+        }
+
+        private static IEnumerable<PersonalLogEntity> SortLogs(IEnumerable<PersonalLogEntity> logs)
+            => logs
+                .OrderByDescending(log => log.Date)
+                .ThenByDescending(log => log.Time)
+                .ThenBy(log => log.Template)
+                .ThenBy(log => log.CreatedDT);
+
+        private void ValidatePaging(int page, int pageSize)
+        {
+            if (page < 1)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(page),
+                    page,
+                    "The page number must be greater than zero.");
+            }
+
+            if (pageSize < 1)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(pageSize),
+                    pageSize,
+                    "The page size must be greater than zero.");
+            }
+
+            if (pageSize > limits.MaxPageSize)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(pageSize),
+                    pageSize,
+                    "The page size must not exceed the configured maximum.");
             }
         }
 
@@ -210,7 +298,7 @@ namespace PersonalLogManager.Service
             }
         }
 
-        private static IEnumerable<PersonalLogEntity> FilterByRequestData(
+        private IEnumerable<PersonalLogEntity> FilterByRequestData(
             IEnumerable<PersonalLogEntity> logs,
             Dictionary<string, string> requestedData)
         {
@@ -221,11 +309,16 @@ namespace PersonalLogManager.Service
 
             foreach (KeyValuePair<string, string> requestedPair in requestedData)
             {
+                PersonalLogFilterPattern pattern = PersonalLogFilterPattern.Create(
+                    requestedPair.Value,
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+                    limits);
+
                 logs = logs.Where(log =>
                     log.Data is not null &&
                     log.Data.TryGetValue(requestedPair.Key, out string existingValue) &&
                     existingValue is not null &&
-                    DoesFieldMatch(existingValue, requestedPair.Value, RegexOptions.IgnoreCase));
+                    pattern.IsMatch(existingValue));
             }
 
             return logs;
@@ -369,10 +462,7 @@ namespace PersonalLogManager.Service
                 logInfos);
         }
 
-        private static bool DoesFieldMatch(string input, string pattern)
-            => DoesFieldMatch(input, pattern, RegexOptions.None);
-
-        private static bool DoesFieldMatch(
+        private bool DoesFieldMatch(
             string input,
             string pattern,
             RegexOptions options)
@@ -382,19 +472,12 @@ namespace PersonalLogManager.Service
                 return false;
             }
 
-            string anchoredPattern = pattern;
+            PersonalLogFilterPattern filterPattern = PersonalLogFilterPattern.Create(
+                pattern,
+                options | RegexOptions.CultureInvariant,
+                limits);
 
-            if (!anchoredPattern.StartsWith("^"))
-            {
-                anchoredPattern = "^" + pattern;
-            }
-
-            if (!anchoredPattern.EndsWith("$"))
-            {
-                anchoredPattern += "$";
-            }
-
-            return Regex.IsMatch(input, anchoredPattern, options);
+            return filterPattern.IsMatch(input);
         }
     }
 }

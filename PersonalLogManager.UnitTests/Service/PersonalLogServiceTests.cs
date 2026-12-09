@@ -11,6 +11,7 @@ using NuciLog.Core;
 
 using PersonalLogManager.Api.Models;
 using PersonalLogManager.DataAccess.DataObjects;
+using PersonalLogManager.Logging;
 using PersonalLogManager.Service;
 using PersonalLogManager.Service.Models;
 using PersonalLogManager.Service.TextBuilding;
@@ -23,6 +24,7 @@ namespace PersonalLogManager.UnitTests.Service
         Mock<IPersonalLogTextBuilderFactory> logTextBuilderFactoryMock;
         Mock<IFileRepository<PersonalLogEntity>> repositoryMock;
         Mock<ILogger> loggerMock;
+        PersonalLogLimits limits;
         PersonalLogService service;
 
         [SetUp]
@@ -40,10 +42,13 @@ namespace PersonalLogManager.UnitTests.Service
 
             loggerMock = new Mock<ILogger>();
 
+            limits = new PersonalLogLimits();
+
             service = new PersonalLogService(
                 logTextBuilderFactoryMock.Object,
                 repositoryMock.Object,
-                loggerMock.Object);
+                loggerMock.Object,
+                limits);
         }
 
         // ── GetPersonalLogs ────────────────────────────────────
@@ -310,6 +315,256 @@ namespace PersonalLogManager.UnitTests.Service
             GetLogResponse response = service.GetPersonalLogs(request);
 
             Assert.That(response.Logs, Is.Empty);
+        }
+
+        // ── GetPersonalLogs (paged) ────────────────────────────
+
+        [Test]
+        public void GivenEmptyRepository_WhenGettingFirstPage_ThenResultIsEmptyAndTotalsAreZero()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns([]);
+
+            PagedResult<string> result = service.GetPersonalLogs(new GetLogRequest(), 1, 50);
+
+            Assert.That(result.Items, Is.Empty);
+            Assert.That(result.TotalCount, Is.Zero);
+            Assert.That(result.TotalPages, Is.Zero);
+            Assert.That(result.HasMore, Is.False);
+            Assert.That(result.NextPage, Is.Null);
+        }
+
+        [Test]
+        public void GivenRecordsThatExceedTheCharacterBudgetBeforeTheCountCeiling_WhenGettingPageOne_ThenThePageStopsAtTheBudget()
+        {
+            limits.RecordMetadataReserveCharacters = 100;
+            limits.MaxFullMemoryPageCharacters = 250;
+
+            PersonalLogService budgetService = CreateService(limits);
+
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(3));
+
+            PagedResult<string> result = budgetService.GetPersonalLogs(new GetLogRequest(), 1, 50);
+
+            Assert.That(result.Items, Has.Count.EqualTo(2));
+            Assert.That(result.TotalCount, Is.EqualTo(3));
+            Assert.That(result.TotalPages, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void GivenManyTinyRecords_WhenGettingPageOne_ThenThePageSizeCeilingApplies()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(60));
+
+            PagedResult<string> result = service.GetPersonalLogs(new GetLogRequest(), 1, 50);
+
+            Assert.That(result.Items, Has.Count.EqualTo(50));
+            Assert.That(result.TotalCount, Is.EqualTo(60));
+        }
+
+        [Test]
+        public void GivenDefaultBudgetAndManyRecords_WhenGettingEveryPage_ThenNoPageExceedsTheCharacterBudget()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(120));
+
+            int page = 1;
+            PagedResult<string> result;
+
+            do
+            {
+                result = service.GetPersonalLogs(new GetLogRequest(), page, 50);
+
+                int pageCharacters = 0;
+
+                foreach (string renderedLog in result.Items)
+                {
+                    pageCharacters += PersonalLogPageBudget.EstimateCharacters(renderedLog, limits);
+                }
+
+                Assert.That(pageCharacters, Is.LessThanOrEqualTo(limits.MaxFullMemoryPageCharacters));
+                Assert.That(pageCharacters, Is.LessThanOrEqualTo(limits.MaxResponseCharacters));
+
+                page++;
+            }
+            while (result.HasMore);
+        }
+
+        [Test]
+        public void GivenDefaultBudgetAndManyRecords_WhenConcatenatingAllPages_ThenEveryRecordAppearsExactlyOnceInOrder()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(120));
+
+            List<string> concatenated = GetEveryPage(50);
+
+            Assert.That(concatenated, Has.Count.EqualTo(120));
+            Assert.That(concatenated.Distinct().Count(), Is.EqualTo(120));
+        }
+
+        [Test]
+        public void GivenRecordsWithTiedTimestamps_WhenPaging_ThenOrderingIsStableAcrossPages()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(10));
+
+            List<string> firstRun = GetEveryPage(3);
+            List<string> secondRun = GetEveryPage(3);
+
+            Assert.That(firstRun, Is.EqualTo(secondRun));
+            Assert.That(firstRun.Distinct().Count(), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void GivenPageBeyondLastPage_WhenGetting_ThenItemsAreEmptyAndTotalsArePreserved()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(5));
+
+            PagedResult<string> result = service.GetPersonalLogs(new GetLogRequest(), 10, 2);
+
+            Assert.That(result.Items, Is.Empty);
+            Assert.That(result.TotalCount, Is.EqualTo(5));
+            Assert.That(result.HasMore, Is.False);
+            Assert.That(result.NextPage, Is.Null);
+        }
+
+        [TestCase(0, 1)]
+        [TestCase(1, 0)]
+        public void GivenPageZeroOrPageSizeZero_WhenGetting_ThenArgumentOutOfRangeExceptionIsThrown(int page, int pageSize)
+        {
+            Assert.That(
+                () => service.GetPersonalLogs(new GetLogRequest(), page, pageSize),
+                Throws.InstanceOf<ArgumentOutOfRangeException>());
+        }
+
+        [Test]
+        public void GivenPageSizeAboveTheConfiguredMaximum_WhenGetting_ThenArgumentOutOfRangeExceptionIsThrown()
+        {
+            limits.MaxPageSize = 2;
+
+            PersonalLogService cappedService = CreateService(limits);
+
+            Assert.That(
+                () => cappedService.GetPersonalLogs(new GetLogRequest(), 1, 3),
+                Throws.InstanceOf<ArgumentOutOfRangeException>());
+        }
+
+        [Test]
+        public void GivenCustomPageBudget_WhenGetting_ThenFewerRecordsAreReturnedPerPage()
+        {
+            limits.MaxFullMemoryPageCharacters = 250;
+            limits.RecordMetadataReserveCharacters = 100;
+
+            PersonalLogService defaultService = CreateService(new PersonalLogLimits());
+            PersonalLogService budgetService = CreateService(limits);
+
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(6));
+
+            PagedResult<string> defaultPage = defaultService.GetPersonalLogs(new GetLogRequest(), 1, 50);
+            PagedResult<string> limitedPage = budgetService.GetPersonalLogs(new GetLogRequest(), 1, 50);
+
+            Assert.That(defaultPage.Items.Count, Is.EqualTo(6));
+            Assert.That(limitedPage.Items.Count, Is.LessThan(defaultPage.Items.Count));
+            Assert.That(limitedPage.TotalPages, Is.GreaterThan(defaultPage.TotalPages));
+        }
+
+        [Test]
+        public void GivenFilterValueAboveTheConfiguredMaximumLength_WhenGetting_ThenArgumentExceptionIsThrown()
+        {
+            limits.MaxSearchPatternLength = 4;
+
+            PersonalLogService cappedService = CreateService(limits);
+
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(3));
+
+            GetLogRequest request = new() { Date = "2012-09-05" };
+
+            Assert.That(
+                () => cappedService.GetPersonalLogs(request, 1, 50),
+                Throws.ArgumentException);
+        }
+
+        [Test]
+        public void GivenCatastrophicFilterPattern_WhenGetting_ThenMatchTimeoutIsEnforced()
+        {
+            limits.SearchTimeoutMilliseconds = 50;
+
+            PersonalLogService cappedService = CreateService(limits);
+
+            PersonalLogEntity entity = BuildEntity("L000000001", "2012-09-05");
+            entity.Date = new string('a', 100) + "!";
+
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns([entity]);
+
+            GetLogRequest request = new() { Date = "(a+)+$" };
+
+            Assert.That(
+                () => cappedService.GetPersonalLogs(request, 1, 50),
+                Throws.ArgumentException);
+        }
+
+        [Test]
+        public void GivenEveryPage_WhenEstimatingTheSerialisedPayload_ThenItStaysWithinMaxResponseCharacters()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(120));
+
+            int page = 1;
+            PagedResult<string> result;
+
+            do
+            {
+                result = service.GetPersonalLogs(new GetLogRequest(), page, 50);
+
+                int estimatedCharacters = 0;
+
+                foreach (string renderedLog in result.Items)
+                {
+                    estimatedCharacters += renderedLog.Length + limits.RecordMetadataReserveCharacters;
+                }
+
+                Assert.That(estimatedCharacters, Is.LessThanOrEqualTo(limits.MaxResponseCharacters));
+
+                page++;
+            }
+            while (result.HasMore);
+        }
+
+        [Test]
+        public void GivenManyRecords_WhenGettingAPage_ThenTheOperationReportsPagePageSizeAndTotalCount()
+        {
+            repositoryMock
+                .Setup(repository => repository.GetAll())
+                .Returns(BuildEntities(10));
+
+            service.GetPersonalLogs(new GetLogRequest(), 2, 3);
+
+            List<LogInfo> loggedInfos = loggerMock
+                .Invocations
+                .SelectMany(invocation => invocation.Arguments)
+                .SelectMany(argument => GetLogInfos(argument))
+                .ToList();
+
+            Assert.That(LoggedValue(loggedInfos, MyLogInfoKey.Page), Is.EqualTo("2"));
+            Assert.That(LoggedValue(loggedInfos, MyLogInfoKey.PageSize), Is.EqualTo("3"));
+            Assert.That(LoggedValue(loggedInfos, MyLogInfoKey.TotalCount), Is.EqualTo("10"));
         }
 
         // ── GetPersonalLog ─────────────────────────────────────
@@ -726,6 +981,73 @@ namespace PersonalLogManager.UnitTests.Service
                 CreatedDT = "2012-09-05T00:00:00Z",
                 Data = data
             };
+        }
+
+        private PersonalLogService CreateService(PersonalLogLimits serviceLimits)
+            => new(
+                logTextBuilderFactoryMock.Object,
+                repositoryMock.Object,
+                loggerMock.Object,
+                serviceLimits);
+
+        private static IEnumerable<PersonalLogEntity> BuildEntities(int count)
+        {
+            List<PersonalLogEntity> entities = [];
+
+            int index = 0;
+
+            while (index < count)
+            {
+                entities.Add(BuildEntity($"L{index:D9}", "2012-09-05"));
+                index++;
+            }
+
+            return entities;
+        }
+
+        private List<string> GetEveryPage(int pageSize)
+        {
+            List<string> concatenated = [];
+            int page = 1;
+            PagedResult<string> result;
+
+            do
+            {
+                result = service.GetPersonalLogs(new GetLogRequest(), page, pageSize);
+                concatenated.AddRange(result.Items);
+                page++;
+            }
+            while (result.HasMore);
+
+            return concatenated;
+        }
+
+        private static IEnumerable<LogInfo> GetLogInfos(object argument)
+        {
+            if (argument is LogInfo single)
+            {
+                return [single];
+            }
+
+            if (argument is IEnumerable<LogInfo> sequence)
+            {
+                return sequence;
+            }
+
+            return [];
+        }
+
+        private static string LoggedValue(IEnumerable<LogInfo> infos, LogInfoKey key)
+        {
+            foreach (LogInfo info in infos)
+            {
+                if (string.Equals(info.Key.Name, key.Name, StringComparison.Ordinal))
+                {
+                    return info.Value;
+                }
+            }
+
+            return null;
         }
     }
 }
