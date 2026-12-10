@@ -20,7 +20,7 @@ This corpus describes current implementation behaviour. The source remains autho
 | [Repository Structure](repository-structure.md) | Physical files, directories, projects, and placement rules |
 | [API Component](components/api.md) | Controller routes, DTOs, validation, and transport boundaries |
 | [Service Component](components/service.md) | Use-case orchestration, filtering, mutation, and operation logging |
-| [MCP Interface](mcp.md) | Read-only Model Context Protocol transport, tools, result shapes, and limits |
+| [MCP Interface](mcp.md) | Read-only Model Context Protocol transport, OAuth boundary, tools, result shapes, limits, and client guidance |
 | [Persistence Component](components/persistence.md) | JSON entity, repository boundary, and commit semantics |
 | [Text Building Component](components/text-building.md) | Localisation selection, reflection dispatch, and rendering helpers |
 | [Data Model](data-model.md) | API DTOs, entities, domain models, mappings, and JSON shape |

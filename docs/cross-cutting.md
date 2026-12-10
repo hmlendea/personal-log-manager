@@ -25,4 +25,4 @@ The factory selects `EnglishTextBuilder` by default and `RomanianTextBuilder` fo
 Every base-builder data accessor that returns a value calls `INuciTextObfuscator.Deobfuscate`, except direct dictionary accesses in some concrete methods. This means template-specific code can have different missing-key and obfuscation behaviour; changes must inspect the exact method.
 
 ## HTTP Middleware
-Startup orders Nuci exception handling, scanner protection, request logging, development diagnostics, HTTPS redirection, CORS, static files, routing, authorisation, and controller endpoints. Middleware details not implemented in this repository remain package-owned.
+`Startup` orders Nuci exception handling, scanner protection outside MCP and protected-resource discovery, request logging, development diagnostics, HTTPS redirection, CORS, static files, routing, authentication, authorisation, and endpoint mapping. When enabled, endpoint mapping adds the OAuth-protected `/mcp` route alongside controllers. Middleware details not implemented in this repository remain package-owned.

@@ -29,10 +29,11 @@ The application sends no telemetry, crash reports, update checks, or other data 
 
 ### Data Provided to the Application
 
-- API key for authentication (configured by the operator, supplied by clients in requests)
+- API key for REST authentication (configured by the operator, supplied by clients in requests)
+- OAuth bearer token for the optional MCP surface (issued by the operator-configured authority, supplied by MCP clients)
 - Log date (required), time, time zone, template name, and arbitrary key-value data dictionary (supplied by clients in store and update requests)
-- Query filters: date, time, template, localisation, count, and data filters (supplied by clients in query requests)
-- Log identifier for retrieval, update, and deletion (supplied by clients in route and request body)
+- Query filters: date, time, template, localisation, count, page, page size, and data filters (supplied by REST or MCP clients)
+- Log identifier for retrieval, update, and deletion (supplied by clients in route, tool arguments, and request body)
 
 ### Data Generated or Collected by the Application
 
@@ -43,14 +44,17 @@ The application sends no telemetry, crash reports, update checks, or other data 
 
 ### Data Received from Integrations
 
-No personal data is received from integrations or third parties. The application uses NuciAPI for request authentication, NuciLog for structured logging, and NuciDAL for JSON file persistence; these are libraries that operate within the application process and do not transmit data externally.
+The REST API receives no personal data from integrations or third parties. When MCP is enabled, the application validates bearer tokens against the operator-configured OAuth authority; token metadata and signing-key requests are external authentication traffic, but log records remain in the local application process. An MCP client receives log data only when it is authorised and requests a read tool.
+
+The application uses NuciAPI for REST request authentication, NuciLog for structured logging, NuciDAL for JSON file persistence, and Model Context Protocol packages for the optional MCP transport. These libraries do not transmit log data automatically.
 
 ## 🧭 Processing and Use
 
 The application processes the data described above for these verified functions:
 - Store personal log — API key, date, time, time zone, template, data dictionary, generated identifier, creation timestamp
-- Query personal logs — API key, date, time, template, localisation, count, data filters; returns rendered natural-language strings and result count
-- Retrieve personal log by identifier — API key, identifier; returns structured record with all stored fields
+- Query personal logs — API key or OAuth bearer token, date, time, template, localisation, count, page, page size, and data filters; returns rendered natural-language strings and pagination metadata
+- Retrieve personal log by identifier — API key or OAuth bearer token, identifier; returns a structured record with all stored fields
+- Retrieve multiple personal logs by identifier — API key or OAuth bearer token, identifiers; returns structured records, missing identifiers, and budget-omitted identifiers
 - Update personal log — API key, identifier, optional time, optional data dictionary merge; generates update timestamp
 - Delete personal log — API key, identifier
 - Render logs as English or Romanian natural-language sentences — template, data dictionary, localisation
@@ -65,11 +69,12 @@ The application defines no automatic retention period, archival, backup, or sche
 
 ## 🔗 External Processing and Integrations
 
-The application has no built-in external data transfer. All processing occurs within the application process. The following libraries are used internally and do not transmit data externally:
+The application transfers no log data externally by itself. All record processing occurs within the application process. Beyond the optional OAuth authority contacted for MCP token validation, the following libraries are used internally and do not transmit log data externally:
 
 | Service or integration | Purpose | Data involved | Configuration or documentation |
 |-----------------------|---------|---------------|--------------------------------|
 | NuciAPI | HMAC-based request authentication | API key, request fields for HMAC verification | https://github.com/hmlendea/NuciAPI |
+| Model Context Protocol | Optional OAuth-protected read transport | Requested log records and tool arguments | [MCP Interface Reference](docs/mcp.md) |
 | NuciLog | Structured application logging | Operation name, status, selected request fields, exception details | https://github.com/hmlendea/NuciLog |
 | NuciDAL | JSON file repository persistence | Log entities (identifier, date, time, time zone, template, data, timestamps) | https://github.com/hmlendea/NuciDAL |
 
@@ -77,6 +82,7 @@ The application has no built-in external data transfer. All processing occurs wi
 
 The following documented controls or request procedures are available:
 - Delete a personal log by identifier — `DELETE /PersonalLog/{id}` with valid API key
+- Retrieve logs through MCP — `/mcp` with a valid OAuth bearer token, when the operator enables MCP
 - Update a personal log by identifier — `PUT /PersonalLog/{id}` with valid API key and optional fields
 - Query personal logs with filters — `GET /PersonalLog` with valid API key and optional query parameters
 - Retrieve a personal log by identifier — `GET /PersonalLog/{id}` with valid API key

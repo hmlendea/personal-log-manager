@@ -17,7 +17,7 @@ The optional MCP surface is independent. When `mcpSettings:isEnabled` is `true`,
 ## Input Risks And Controls
 ASP.NET Core model binding and data annotations validate required Date and query Count range. The service accepts caller-supplied regex patterns, arbitrary dictionary keys/values, template strings, and date/time strings. Regexes are anchored but not otherwise constrained; invalid or expensive patterns can produce errors or resource use. Template-specific direct dictionary access can raise exceptions for absent required keys.
 
-The application does not define a request-size limit, regex timeout, schema validation for template data, or explicit output encoding beyond framework serialisation and Nuci text normalisation. Nuci scanner protection and request processing are package-owned controls.
+The application does not define a general request-size limit or schema validation for template data. Filter patterns are length-limited and use a configured regular-expression timeout; invalid and timed-out patterns fail before a successful response. Output encoding is supplied by framework serialisation and Nuci text normalisation. Nuci scanner protection and request processing are package-owned controls.
 
 ## Secrets And Sensitive Data
 The repository contains only an API-key placeholder. Real keys must arrive through protected deployment configuration. Logs can include identifiers, template, date, time, localisation, count, and exception data; arbitrary personal data can also influence builder output. The application has no local redaction policy. Restrict filesystem permissions for both JSON and log files.
