@@ -32,7 +32,7 @@ These files are the host composition root. `Program` selects the default host an
 `Api/Controllers/PersonalLogController.cs` is the HTTP boundary. `Api/Models/` contains transport requests and responses. These classes own HTTP shape, validation attributes, HMAC field ordering, and route-to-body identifier handling. They must not acquire persistence or rendering responsibilities.
 
 ### `Configuration/`
-`DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, `LanguageSettings`, and `McpSettings` are bound configuration models. They are consumed by startup, repository registration, controller authorisation, and, for the limits, the validated `PersonalLogLimits` snapshot.
+`DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, and `McpSettings` are bound configuration models. They are consumed by startup, repository registration, controller authorisation, and, for the limits, the validated `PersonalLogLimits` snapshot.
 
 ### `Data/`
 `logs.json` is the default development store. It is a runtime data file, not a schema migration or fixture. Deployments can point `dataStoreSettings:logStorePath` elsewhere.

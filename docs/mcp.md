@@ -62,7 +62,7 @@ Returns one budget-safe page of log records rendered as localised text, ordered 
 
 - `date`, `time` and `template` are anchored, case-sensitive regular expressions.
 - `data` matches each supplied key case-insensitively, and every supplied pair must match.
-- `localisation` selects the rendering language (`en` default, `ro`) and is distinct from the advisory language enforcement described in [Configuration](configuration.md).
+- `localisation` selects the rendering language (`en` default, `ro`).
 - `page` defaults to `1`; `pageSize` defaults to `limitsSettings.defaultPageSize` (default `50`).
 - A page beyond the last page returns an empty `logs` array with the totals preserved and `hasMore` false.
 
