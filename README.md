@@ -264,6 +264,8 @@ Translations are located in the project's localisation resources. The subsequent
 | English | `en` and all unrecognised values | Complete |
 | Romanian | `ro`, `ro-RO`, `ro-MD` | Complete |
 
+Localisation is selected per request through the `localisation` query or tool input. No language is configured or enforced, and stored records are never rewritten.
+
 ## 🛠️ Development
 
 ### Requirements
