@@ -50,6 +50,7 @@ The solution file is `PersonalLogManager.slnx`. The application targets `net10.0
 The composition root therefore determines several important lifetimes:
 
 - `PersonalLogService` is a singleton and contains a mutable `Random` instance.
+- The optional MCP host is registered once; its OAuth authentication is enabled only when `McpSettings.IsEnabled` is true.
 - `JsonRepository<PersonalLogEntity>` is a singleton and owns the repository abstraction instance.
 - `PersonalLogTextBuilderFactory`, normaliser, obfuscator, and logger are singletons.
 - Concrete English and Romanian builders are instantiated by the factory for each rendering operation.

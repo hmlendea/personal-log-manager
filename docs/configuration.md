@@ -3,11 +3,11 @@
 ## Metadata
 - Purpose: Inventory configuration sources, keys, defaults, binding, and consumers.
 - Scope: ASP.NET Core configuration, application settings, Nuci logger settings, limit settings, language settings, test overrides, and secret handling.
-- Primary source areas: `appsettings.json`, `ServiceCollectionExtensions.cs`, `Startup.cs`, `DataStoreSettings.cs`, `SecuritySettings.cs`, `LimitsSettings.cs`, `PersonalLogLimits.cs`, `LanguageSettings.cs`, integration fixture.
+- Primary source areas: `appsettings.json`, `ServiceCollectionExtensions.cs`, `Startup.cs`, `DataStoreSettings.cs`, `SecuritySettings.cs`, `LimitsSettings.cs`, `PersonalLogLimits.cs`, `LanguageSettings.cs`, `McpSettings.cs`, `McpAuthenticationExtensions.cs`, integration fixture.
 - Related documents: [Security](security.md), [Build And Deployment](build-and-deployment.md), [Architecture](architecture.md).
 
 ## Sources And Precedence
-`Program.CreateHostBuilder` uses `Host.CreateDefaultBuilder`, so standard ASP.NET Core providers supply configuration. `ServiceCollectionExtensions.AddConfigurations` binds the `dataStoreSettings`, `securitySettings`, `limitsSettings` and `languageSettings` sections. Nuci logger settings are registered through `AddNuciLoggerSettings(Configuration)`. Integration tests add an in-memory provider through `WebApplicationFactory` configuration and thereby override the default file values.
+`Program.CreateHostBuilder` uses `Host.CreateDefaultBuilder`, so standard ASP.NET Core providers supply configuration. `ServiceCollectionExtensions.AddConfigurations` binds the `dataStoreSettings`, `securitySettings`, `limitsSettings` and `languageSettings` sections, and `McpAuthenticationExtensions.AddMcpAuthentication` binds the `mcpSettings` section. Nuci logger settings are registered through `AddNuciLoggerSettings(Configuration)`. Integration tests add an in-memory provider through `WebApplicationFactory` configuration and thereby override the default file values.
 
 The source does not define a custom precedence mechanism, command-line parser, feature-flag system, or environment-variable names. Standard host provider precedence applies.
 
@@ -16,6 +16,11 @@ The source does not define a custom precedence mechanism, command-line parser, f
 | Section/key | Default in `appsettings.json` | Consumer | Behaviour |
 |-------------|-------------------------------|----------|-----------|
 | `dataStoreSettings:logStorePath` | `Data/logs.json` | `Startup`, `JsonRepository` registration | Store file path; startup creates directory/file |
+| `mcpSettings:isEnabled` | `false` | MCP endpoint mapping | Enables the OAuth-protected `/mcp` endpoint |
+| `mcpSettings:authority` | Empty | MCP bearer authentication | HTTPS OAuth authority; required when MCP is enabled |
+| `mcpSettings:resource` | Empty | MCP bearer authentication | HTTPS protected resource identifier; required when MCP is enabled |
+| `mcpSettings:requiredScope` | `logs` | MCP authorisation policy | Scope required by MCP requests |
+| `mcpSettings` | `McpSettings` singleton | `McpAuthenticationExtensions` and `Startup` | MCP transport and endpoint configuration |
 | `securitySettings:apiKey` | Placeholder `[[PERSONAL_LOG_MANAGER_API_KEY]]` | `PersonalLogController` | Expected NuciAPI API key |
 | `limitsSettings:maxContentLength` | `20000` | `PersonalLogLimits` snapshot | Maximum total length of a record's `data` values |
 | `limitsSettings:maxSummaryLength` | `512` | `PersonalLogLimits` snapshot | Reserved; validated positive only |
@@ -121,6 +126,29 @@ Every property maps through the `LanguageSettings__` prefix, for example `Langua
 ### Enforcement and reload
 
 Language settings are bound once at startup into a `LanguageSettings` singleton; changing them requires an application restart. Enforcement is advisory only: it appends a language sentence to the descriptions of language-sensitive MCP tools at tool-listing time and never inspects or rewrites stored records. It has no effect on the REST surface or on the rendering `localisation` parameter.
+
+## MCP Settings
+
+`mcpSettings` configures the optional Model Context Protocol (MCP) surface. MCP is disabled by default; when enabled it is exposed over stateless Streamable HTTP at `/mcp` and protected by OAuth 2.1 bearer tokens through the `McpAccess` authorisation policy. MCP never accepts the REST API key.
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `IsEnabled` | boolean | `false` | Enables the OAuth-protected `/mcp` endpoint |
+| `Authority` | string | Empty | HTTPS OAuth authority that issues the bearer tokens |
+| `Resource` | string | Empty | HTTPS protected-resource identifier required as the token audience |
+| `RequiredScope` | string | `logs` | Scope that a token must grant to reach the MCP endpoint |
+
+### Environment variables
+
+Every property maps through the `McpSettings__` prefix, for example `McpSettings__IsEnabled=true` and `McpSettings__RequiredScope=logs`.
+
+### Validation
+
+`McpAuthenticationExtensions.AddMcpAuthentication` binds, registers and, when `IsEnabled` is `true`, validates the settings at startup. Configuration is rejected with `InvalidOperationException` when the authority or resource is not an absolute HTTPS URI, and with `ArgumentException` when `RequiredScope` is blank. When MCP is disabled the settings are registered but not validated, so an empty authority and resource remain acceptable.
+
+### Enforcement and reload
+
+The `McpBearer` JWT bearer scheme validates issuer, audience, lifetime and signature with no clock skew and maps claims without the inbound-claim transformation, so the scope claim is read verbatim. MCP settings are bound once at startup; changing them requires an application restart. When `IsEnabled` is `false`, the `/mcp` endpoint is not mapped at all and requests receive 404.
 
 ## Validation And Failure
 `Startup.CreateStoreIfMissing` rejects a null or whitespace path with `ArgumentException`. Directory creation and file creation can fail due to permissions, invalid paths, or filesystem state. `DataStoreSettings` and `SecuritySettings` properties have no local validation attributes. Missing or unsuitable security configuration is therefore partly delegated to NuciAPI authorisation behaviour. `LimitsSettings` is validated at startup and rejected with `InvalidOperationException` on any invalid value or unsatisfied budget relationship. `LanguageSettings` is validated at startup and rejected with `InvalidOperationException` when enforcement is enabled without a language.

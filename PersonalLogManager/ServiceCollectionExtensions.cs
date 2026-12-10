@@ -13,6 +13,7 @@ using NuciText.Obfuscation;
 
 using PersonalLogManager.Configuration;
 using PersonalLogManager.DataAccess.DataObjects;
+using PersonalLogManager.Mcp;
 using PersonalLogManager.Service;
 using PersonalLogManager.Service.TextBuilding;
 
@@ -45,15 +46,25 @@ namespace PersonalLogManager
                 .AddNuciLoggerSettings(configuration);
         }
 
-        public static IServiceCollection AddCustomServices(this IServiceCollection services) => services
-            .AddSingleton<IFileRepository<PersonalLogEntity>>(sp =>
-                new JsonRepository<PersonalLogEntity>(
-                    sp.GetRequiredService<DataStoreSettings>().LogStorePath))
-            .AddSingleton<IPersonalLogTextBuilderFactory, PersonalLogTextBuilderFactory>()
-            .AddSingleton<IPersonalLogService, PersonalLogService>()
-            .AddSingleton<INuciTextNormaliser, NuciTextNormaliser>()
-            .AddSingleton<INuciTextObfuscator, NuciTextObfuscator>()
-            .AddSingleton<ILogger, NuciLogger>();
+        public static IServiceCollection AddCustomServices(this IServiceCollection services)
+        {
+            services
+                .AddSingleton<IFileRepository<PersonalLogEntity>>(sp =>
+                    new JsonRepository<PersonalLogEntity>(
+                        sp.GetRequiredService<DataStoreSettings>().LogStorePath))
+                .AddSingleton<IPersonalLogTextBuilderFactory, PersonalLogTextBuilderFactory>()
+                .AddSingleton<IPersonalLogService, PersonalLogService>()
+                .AddSingleton<INuciTextNormaliser, NuciTextNormaliser>()
+                .AddSingleton<INuciTextObfuscator, NuciTextObfuscator>()
+                .AddSingleton<ILogger, NuciLogger>();
+
+            services
+                .AddMcpServer()
+                .WithHttpTransport()
+                .WithTools<PersonalLogTools>();
+
+            return services;
+        }
 
         private static void ValidateLimits(LimitsSettings limits)
         {

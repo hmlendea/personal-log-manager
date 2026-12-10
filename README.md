@@ -16,6 +16,8 @@ Personal Log Manager is a self-hosted ASP.NET Core REST API for recording, query
   - [Store a Log](#store-a-log)
   - [Query Logs](#query-logs)
   - [Retrieve a Log](#retrieve-a-log)
+  - [Retrieve Logs By Identifier](#retrieve-logs-by-identifier)
+  - [MCP Read Tools](#mcp-read-tools)
   - [Update a Log](#update-a-log)
   - [Delete a Log](#delete-a-log)
   - [Filtering and Ordering](#filtering-and-ordering)
@@ -55,6 +57,7 @@ Personal Log Manager is a self-hosted ASP.NET Core REST API for recording, query
 - Render matching records as English or Romanian natural-language sentences.
 - Preserve structured records in a configurable JSON file without requiring a database server.
 - Protect controller operations with a configured NuciAPI API-key policy.
+- Expose read-only `log_query`, `log_get`, and `log_get_many` tools through the optional OAuth-protected MCP endpoint.
 - Record request and operation diagnostics through NuciAPI middleware and NuciLog.
 
 ## 🚀 Usage
@@ -143,6 +146,10 @@ The response contains `id`, `date`, `time`, `timeZone`, `template`, `data`, `cre
 
 The batch endpoint accepts repeated and comma-separated `ids` values. It returns structured records in request order, with unknown identifiers in `missingIds` and records excluded by the response budget in `omittedIds`. Duplicate identifiers are returned once; blank identifiers and batches above `limitsSettings.maxBatchIdentifiers` return 400. The literal `batch` segment is reserved and takes precedence over single-record retrieval.
 
+### MCP Read Tools
+
+When enabled, the stateless Streamable HTTP endpoint at `/mcp` exposes the read-only `log_query`, `log_get`, and `log_get_many` tools. MCP uses OAuth 2.1 bearer tokens and the configured scope; it never accepts the REST API key. The tools share the REST service and JSON store, return structured content, and provide no create, update, or delete operation. See the [MCP Interface Reference](docs/mcp.md) for tool inputs, result shapes, limits, pagination, and client guidance.
+
 ### Update a Log
 
 `PUT /PersonalLog/L123456789`
@@ -217,7 +224,7 @@ All settings are loaded from the configuration file. The subsequent keys are rec
 
 | File | Scope | Purpose |
 |------|-------|---------|
-| `appsettings.json` | Application | Data-store path, API key, limits, language, and logger settings |
+| `appsettings.json` | Application | Data-store path, API key, limits, language, MCP, and logger settings |
 
 ### Settings
 
@@ -241,10 +248,14 @@ The subsequent settings are recognised:
 | `limitsSettings` | `searchTimeoutMilliseconds` | `integer` | `200` | No | Filter and search regex match timeout |
 | `languageSettings` | `language` | `string` | `British English` | No | Language enforced for MCP log data and filter values |
 | `languageSettings` | `isLanguageEnforced` | `bool` | `true` | No | Enables or disables the advisory MCP language enforcement |
+| `mcpSettings` | `isEnabled` | `bool` | `false` | No | Enables the OAuth-protected Model Context Protocol endpoint at `/mcp` |
+| `mcpSettings` | `authority` | `string` | — | When MCP is enabled | HTTPS OAuth authority that issues MCP bearer tokens |
+| `mcpSettings` | `resource` | `string` | — | When MCP is enabled | HTTPS protected-resource identifier required as the token audience |
+| `mcpSettings` | `requiredScope` | `string` | `logs` | No | Scope a token must grant to reach the MCP endpoint |
 | `nuciLoggerSettings` | `logFilePath` | `string` | `logfile.log` | No | Destination used when file logging is active |
 | `nuciLoggerSettings` | `isFileOutputEnabled` | `bool` | `true` | No | Activates or deactivates file output |
 
-Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`. The `languageSettings` values are also validated while starting: a blank language prevents startup while enforcement is enabled. Language enforcement is advisory, applies only to the language-sensitive Model Context Protocol tool descriptions, and is distinct from the rendering `localisation` query parameter. Environment configuration maps them through the `LanguageSettings__` prefix, for example `LanguageSettings__IsLanguageEnforced`.
+Default values are defined in [appsettings.json](PersonalLogManager/appsettings.json). Supply the genuine API key through protected deployment configuration rather than committing it. Startup creates the configured store when it is absent. Every `limitsSettings` value is validated while starting; an invalid value or an unsatisfiable budget relationship prevents startup. The limits are read once at startup, so changing them requires a restart, and they are enforced on writes only, so lowering one never makes existing records unreadable. Environment configuration maps every ceiling through the `LimitsSettings__` prefix, for example `LimitsSettings__DefaultPageSize`. The `languageSettings` values are also validated while starting: a blank language prevents startup while enforcement is enabled. Language enforcement is advisory, applies only to the language-sensitive Model Context Protocol tool descriptions, and is distinct from the rendering `localisation` query parameter. Environment configuration maps them through the `LanguageSettings__` prefix, for example `LanguageSettings__IsLanguageEnforced`. The `mcpSettings` values are validated only when MCP is enabled: the authority and resource must be absolute HTTPS URIs and `requiredScope` must be non-blank, otherwise startup fails. MCP is disabled by default and, when disabled, `/mcp` is not mapped; an enabled deployment requires OAuth 2.1 bearer tokens rather than the REST API key. Environment configuration maps them through the `McpSettings__` prefix, for example `McpSettings__IsEnabled`.
 
 ## 🌍 Localisation
 
@@ -334,6 +345,7 @@ This script downloads and executes an external release helper from `https://raw.
 | `PersonalLogManager/Data/` | Default JSON store |
 | `PersonalLogManager/DataAccess/` | Persistence entity definitions |
 | `PersonalLogManager/Logging/` | Operation and log-context identifiers |
+| `PersonalLogManager/Mcp/` | OAuth-protected MCP transport, read-only tools, protocol result models, and mappings |
 | `PersonalLogManager/Service/` | Use cases, domain models, mapping, and localised text building |
 
 ## 🏗️ Architecture

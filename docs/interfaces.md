@@ -33,7 +33,7 @@ Update route identifiers override any body `Identifier`. Non-null scalar values 
 `HmacOrder` values define deterministic field order for NuciSecurity.HMAC integration. Store fields are ordered Date, Time, TimeZone, Template, Data. Query fields are Date, Time, Template, Localisation, Data, Count, Page, PageSize. Structured response fields are Id, Date, Time, TimeZone, Template, Data, CreatedDateTime, UpdatedDateTime. Pagination metadata is excluded from HMAC signing. Update request fields omit an HMAC order for `Identifier` because the route assigns it and order starts at Date.
 
 ## Configuration Contract
-The recognised local keys are `dataStoreSettings:logStorePath`, `securitySettings:apiKey`, the thirteen `limitsSettings:*` keys, `languageSettings:language`, `languageSettings:isLanguageEnforced`, `nuciLoggerSettings:logFilePath`, and `nuciLoggerSettings:isFileOutputEnabled`. See [Configuration](configuration.md).
+The recognised local keys are `dataStoreSettings:logStorePath`, `securitySettings:apiKey`, the thirteen `limitsSettings:*` keys, `languageSettings:language`, `languageSettings:isLanguageEnforced`, `mcpSettings:isEnabled`, `mcpSettings:authority`, `mcpSettings:resource`, `mcpSettings:requiredScope`, `nuciLoggerSettings:logFilePath`, and `nuciLoggerSettings:isFileOutputEnabled`. See [Configuration](configuration.md).
 
 ## Limits And Language Contract
 `limitsSettings` and `languageSettings` are bound once at startup and validated before the host runs; an invalid value stops startup with `InvalidOperationException`. The limit-to-domain mapping, defaults, validation rules and reserved keys are recorded in [Configuration](configuration.md#limits-settings) and form the stable contract every read and write path must satisfy.

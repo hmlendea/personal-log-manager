@@ -32,7 +32,7 @@ These files are the host composition root. `Program` selects the default host an
 `Api/Controllers/PersonalLogController.cs` is the HTTP boundary. `Api/Models/` contains transport requests and responses. These classes own HTTP shape, validation attributes, HMAC field ordering, and route-to-body identifier handling. They must not acquire persistence or rendering responsibilities.
 
 ### `Configuration/`
-`DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, and `LanguageSettings` are bound configuration models. They are consumed by startup, repository registration, controller authorisation, and, for the limits, the validated `PersonalLogLimits` snapshot.
+`DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, `LanguageSettings`, and `McpSettings` are bound configuration models. They are consumed by startup, repository registration, controller authorisation, and, for the limits, the validated `PersonalLogLimits` snapshot.
 
 ### `Data/`
 `logs.json` is the default development store. It is a runtime data file, not a schema migration or fixture. Deployments can point `dataStoreSettings:logStorePath` elsewhere.
@@ -42,6 +42,9 @@ These files are the host composition root. `Program` selects the default host an
 
 ### `Logging/`
 `MyLogInfoKey` and `MyOperation` define operation-log vocabulary used by `PersonalLogService`.
+
+### `Mcp/`
+`McpAuthenticationExtensions` registers the optional OAuth-protected MCP transport and its scope policy. `PersonalLogTools` exposes the three read-only log tools; `Models/` contains their protocol result shapes and `Mapping/` contains the internal service-to-tool mappings. MCP tool implementations are added under this directory without introducing a second controller boundary.
 
 ### `Service/`
 `IPersonalLogService` is the use-case contract and `PersonalLogService` implements it. `Models/` contains `PersonalLog` and `PersonalLogTemplate`. `Mapping/` contains entity/domain conversion. `TextBuilding/` contains the factory, base helpers, interface, and language-specific builders.

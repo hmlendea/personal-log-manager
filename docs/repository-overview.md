@@ -19,19 +19,21 @@ The repository solves four connected problems:
 The service is a storage and presentation API. It does not collect data from external sources, schedule activities, provide a user interface, or distribute records between processes.
 
 ## Consumers And Boundaries
-The direct consumer is an HTTP client using the `/PersonalLog` resource. The client supplies API-key credentials through the NuciAPI contract and supplies arbitrary template data. Deployment operators supply configuration and filesystem permissions. Nuci packages provide middleware, repository, logging, normalisation, obfuscation, and request-security infrastructure.
+The direct consumers are REST clients using the `/PersonalLog` resource and, when enabled, MCP clients using `/mcp`. REST clients supply API-key credentials through the NuciAPI contract; MCP clients supply OAuth bearer tokens and arbitrary read-tool arguments. Deployment operators supply configuration and filesystem permissions. Nuci packages and the Model Context Protocol packages provide middleware, repository, logging, normalisation, obfuscation, transport, and request-security infrastructure.
 
-The repository boundary contains one ASP.NET Core process, its application service, text builders, mapping code, configuration models, API DTOs, and test projects. The host filesystem, configured logging destination, Nuci package internals, and release helper are external boundaries.
+The repository boundary contains one ASP.NET Core process, its application service, text builders, mapping code, configuration models, API DTOs, MCP tools, and test projects. The host filesystem, configured logging destination, OAuth authority, Nuci package internals, and release helper are external boundaries.
 
 ## Principal Capabilities
 
 - `POST /PersonalLog`: persist a new record with a generated `L#########` identifier.
 - `GET /PersonalLog`: load all entities, filter them, order them, limit them, and render them.
 - `GET /PersonalLog/{id}`: return one structured record.
+- `GET /PersonalLog/batch`: return multiple structured records with missing and budget-omitted identifiers.
 - `PUT /PersonalLog/{id}`: partially revise scalar fields and merge supplied data keys.
 - `DELETE /PersonalLog/{id}`: remove one record.
 - English and Romanian text rendering selected by `localisation`.
-- API-key protection and middleware-based request and exception handling.
+- Optional read-only MCP tools: `log_query`, `log_get`, and `log_get_many`.
+- API-key protection, OAuth MCP protection, and middleware-based request and exception handling.
 
 See [Interfaces](interfaces.md) for contracts and [Log Capability](behaviour/log-capability.md) for complete use-case behaviour.
 

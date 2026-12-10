@@ -9,7 +9,7 @@
 ## Startup
 `Program.Main` calls `CreateHostBuilder(args).Build().Run()`. The default host loads configuration and environment, then invokes `Startup.ConfigureServices`. Services bind application settings, register Nuci middleware dependencies, and register singleton repository, service, text, and logging components.
 
-`Startup.Configure` resolves `DataStoreSettings`, calls `CreateStoreIfMissing`, then registers exception handling, scanner protection, request logging, development diagnostics, HTTPS redirection, CORS, default/static files, routing, authorisation, and controller endpoints in that order.
+`Startup.Configure` resolves `DataStoreSettings`, calls `CreateStoreIfMissing`, then registers exception handling, scanner protection outside MCP and protected-resource discovery, request logging, development exception page, HTTPS redirection, CORS, default/static files, routing, authentication, authorisation, and controller endpoints. When enabled, it also maps the OAuth-protected `/mcp` endpoint.
 
 ## Ready State
 The process is ready for HTTP requests after store initialisation and endpoint mapping complete. A missing store is created as an empty JSON array. Existing store content is not validated or repaired during startup.

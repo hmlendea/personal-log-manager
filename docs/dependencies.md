@@ -10,6 +10,8 @@
 
 | Package | Role | Encapsulation and replacement impact |
 |---------|------|---------------------------------------|
+| `Microsoft.AspNetCore.Authentication.JwtBearer` | OAuth 2.1 bearer-token validation for the optional MCP surface | MCP authentication configuration depends on its JWT bearer handler |
+| `ModelContextProtocol.AspNetCore` | Streamable HTTP MCP transport, authentication forwarding, and tool-host integration | MCP endpoint and protected-resource metadata depend on its ASP.NET Core contracts |
 | `NuciAPI` | Base request and response contracts and API infrastructure | Transport and authorisation contracts depend on it |
 | `NuciAPI.Controllers` | `NuciApiController`, `ProcessRequest`, authorisation model | Replacing it requires controller and request pipeline changes |
 | `NuciAPI.Middleware` | Middleware base integration | Startup pipeline depends on package extensions |
