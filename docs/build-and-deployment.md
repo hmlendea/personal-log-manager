@@ -3,7 +3,7 @@
 ## Metadata
 - Purpose: Describe restoration, compilation, execution, release, and runtime requirements.
 - Scope: SDK target, project files, scripts, host startup, filesystem requirements, and CI evidence.
-- Primary source areas: `PersonalLogManager.slnx`, `*.csproj`, `Program.cs`, `Startup.cs`, `release.sh`, root `README.md`, `.github` if present in a checkout.
+- Primary source areas: `PersonalLogManager.slnx`, `*.csproj`, `Program.cs`, `Startup.cs`, root `README.md`, `.github` if present in a checkout.
 - Related documents: [Configuration](configuration.md), [Integrations](integrations.md), [Testing](testing.md), [Dependencies](dependencies.md).
 
 ## Build Inputs
@@ -20,8 +20,8 @@ dotnet run --project PersonalLogManager/PersonalLogManager.csproj
 ## Deployment Shape
 The implemented deployment shape is one self-hosted process with local filesystem state. A release archive can be obtained from the project release page, configured, extracted, and launched. The source does not contain container definitions, infrastructure-as-code, migrations, service-manager units, health checks, or deployment manifests.
 
-## Release Script
-`release.sh` delegates to an external maintainer script at the documented raw GitHub URL and passes the version argument. It is not a self-contained build or packaging implementation. Its downloaded content is external and should be reviewed before execution.
+## Release Workflow
+Publishing a GitHub release triggers `.github/workflows/github-release.yml`, which determines the .NET version, downloads the external maintainer script for the release, builds the artefacts, and attaches them to the published release. The workflow's downloaded content is external and should be reviewed before execution.
 
 ## Operational Characteristics
 The JSON store is loaded through a file repository and queries materialise all records before filtering. There is no automatic backup, retention, archival, repair, migration, or log rotation in this repository. Operators must manage file permissions, disk capacity, process supervision, HTTPS certificates, secret injection, and backups.

@@ -2,8 +2,8 @@
 
 ## Metadata
 - Purpose: Describe external libraries and host boundaries that materially affect runtime behaviour.
-- Scope: ASP.NET Core, Model Context Protocol, NuciAPI, NuciDAL, NuciLog, NuciSecurity.HMAC, NuciText, filesystem, and release helper.
-- Primary source areas: `PersonalLogManager.csproj`, `Startup.cs`, `ServiceCollectionExtensions.cs`, `PersonalLogManager/Mcp/`, `release.sh`, integration fixture.
+- Scope: ASP.NET Core, Model Context Protocol, NuciAPI, NuciDAL, NuciLog, NuciSecurity.HMAC, NuciText, filesystem, and release workflow.
+- Primary source areas: `PersonalLogManager.csproj`, `Startup.cs`, `ServiceCollectionExtensions.cs`, `PersonalLogManager/Mcp/`, `.github/workflows/github-release.yml`, integration fixture.
 - Related documents: [Dependencies](dependencies.md), [Configuration](configuration.md), [Error Handling](error-handling.md), [Build And Deployment](build-and-deployment.md).
 
 ## ASP.NET Core
@@ -32,8 +32,8 @@ NuciLog and NuciLog.Core provide the injected `ILogger`, `LogInfo`, `OperationSt
 ## Filesystem
 The host filesystem stores the JSON record file and optional operational log file. Startup creates the JSON parent directory and empty file. Operators own permissions, backup, retention, disk capacity, and protection from unauthorised access.
 
-## Release Helper
-`release.sh` accepts a version argument and downloads and executes an external maintainer script at the URL documented in `README.md`. The script is an operational trust boundary: its contents and availability are external and should be reviewed before execution.
+## Release Workflow
+`.github/workflows/github-release.yml` downloads and executes an external maintainer script when a GitHub release is published. The script is an operational trust boundary: its contents and availability are external.
 
 ## Retry, Timeout, Authentication, And Rate Limits
 The application defines no general-purpose external network client, retry policy, cache, or rate-limit handling. When MCP is enabled, OAuth metadata and signing-key retrieval are external authentication dependencies controlled by the configured authority; the MCP filter timeout applies only to local regular-expression matching. API-key authorisation remains the REST mechanism, while OAuth bearer authorisation protects MCP. Filesystem access is the primary data dependency.

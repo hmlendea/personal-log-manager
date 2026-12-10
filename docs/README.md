@@ -26,7 +26,7 @@ This corpus describes current implementation behaviour. The source remains autho
 | [Data Model](data-model.md) | API DTOs, entities, domain models, mappings, and JSON shape |
 | [Interfaces](interfaces.md) | HTTP routes, service contracts, repository contracts, and HMAC ordering |
 | [Configuration](configuration.md) | Configuration sections, keys, defaults, and consumers |
-| [Integrations](integrations.md) | Nuci libraries, ASP.NET Core, filesystem, and external release helper |
+| [Integrations](integrations.md) | Nuci libraries, ASP.NET Core, filesystem, and the release workflow |
 | [State And Persistence](state-and-persistence.md) | JSON store ownership, lifecycle, consistency, and in-memory state |
 | [Error Handling](error-handling.md) | Validation, exceptions, propagation, translation, and logging |
 | [Security](security.md) | API-key boundary, middleware controls, secrets, and attack surface |

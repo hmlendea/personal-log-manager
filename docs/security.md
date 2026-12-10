@@ -26,4 +26,4 @@ The repository contains only an API-key placeholder. Real keys must arrive throu
 `UseHttpsRedirection` is enabled. CORS permits a fixed list of localhost origins and any header/method for those origins. `UseDeveloperExceptionPage` is enabled only in development and can expose diagnostic details; production deployments should not select the development environment.
 
 ## Persistence And Operational Assumptions
-The JSON file is a sensitive personal-data store. The application does not encrypt it, implement access control on the filesystem, or manage backups. Those controls belong to deployment infrastructure. The release helper executes a downloaded external script and therefore must be treated as a privileged supply-chain operation.
+The JSON file is a sensitive personal-data store. The application does not encrypt it, implement access control on the filesystem, or manage backups. Those controls belong to deployment infrastructure. The GitHub Release workflow executes a downloaded external script and therefore must be treated as a privileged supply-chain operation.

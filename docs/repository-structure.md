@@ -13,7 +13,6 @@ ARCHITECTURE.md                         Existing architecture synopsis
 README.md                               User and developer documentation
 LICENSE                                 GPL v3 licence
 PersonalLogManager.slnx                 .NET solution
-release.sh                              External release-helper launcher
 docs/                                   Agent-oriented knowledge base
 PersonalLogManager/                     Executable web API
 PersonalLogManager.UnitTests/           Unit tests
