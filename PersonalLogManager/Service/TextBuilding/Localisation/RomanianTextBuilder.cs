@@ -2182,7 +2182,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
                 if (!string.IsNullOrWhiteSpace(institutionName))
                 {
                     text += $" la {institutionName}";
-
                 }
             }
 
@@ -2212,7 +2211,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
                 if (!string.IsNullOrWhiteSpace(institutionName))
                 {
                     text += $" la {institutionName}";
-
                 }
             }
 
@@ -2499,6 +2497,7 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             string text = $"Am fondat {settlementType} {log.Data["settlement_name"]}";
 
             string administrativeUnitName = GetDataValue(log.Data, "administrative_unit_name");
+
             if (!string.IsNullOrWhiteSpace(administrativeUnitName))
             {
                 string administrativeUnitType = GetMappedDataValue(
@@ -2682,30 +2681,35 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             string text = "Am efectuat o plată";
 
             string paymentName = GetDataValue(log.Data, "payment_name");
+
             if (!string.IsNullOrWhiteSpace(paymentName))
             {
                 text += $" ({paymentName})";
             }
 
             string value = GetBalance(log.Data);
+
             if (!string.IsNullOrWhiteSpace(value))
             {
                 text += $" în valoare de {value}";
             }
 
             string vendorName = GetDataValue(log.Data, "vendor_name");
+
             if (!string.IsNullOrWhiteSpace(vendorName))
             {
                 text += $" la {vendorName}";
             }
 
             string cardName = GetDataValue(log.Data, "card_name");
+
             if (!string.IsNullOrWhiteSpace(cardName))
             {
                 text += $" cu cardul {cardName}";
             }
 
             string device = GetDevice(log.Data);
+
             if (!string.IsNullOrWhiteSpace(device))
             {
                 text += $", utilizând {device}";
