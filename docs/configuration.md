@@ -84,7 +84,7 @@ The stable limit-to-domain contract, including the boundary each limit governs, 
 | `maxSearchPatternLength` | `256` | Length of any filter/search regular expression | Read (filters) |
 | `searchTimeoutMilliseconds` | `200` | Regex match timeout for filter/search evaluation | Read (filters) |
 
-Only binding and startup validation are active today; the enforcement-boundary column records the contract that the pagination, batch-retrieval and write-limit work must satisfy.
+The service enforces the three data-shaping limits on `POST` and `PUT`. Binding and startup validation remain active for every limit, while the two reserved summary limits are never enforced.
 
 ### Environment variables
 

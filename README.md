@@ -92,7 +92,7 @@ dotnet run --project PersonalLogManager/PersonalLogManager.csproj
 }
 ```
 
-`date` is required. `time`, `timeZone`, `template`, and `data` are optional. The service generates an identifier in the `L#########` format.
+`date` is required. `time`, `timeZone`, `template`, and `data` are optional. The service generates an identifier in the `L#########` format. `data` values, key count, and key lengths are checked against `limitsSettings` on create; violations return 400 and do not persist a record.
 
 ### Query Logs
 
@@ -164,7 +164,7 @@ When enabled, the stateless Streamable HTTP endpoint at `/mcp` exposes the read-
 }
 ```
 
-Only supplied scalar fields are revised. Supplied `data` keys are merged into the existing dictionary and replace values with identical keys.
+Only supplied scalar fields are revised. Supplied `data` keys are merged into the existing dictionary and replace values with identical keys. The resulting data dictionary is checked against the configured write limits; violations return 400 and leave the stored record unchanged.
 
 ### Delete a Log
 

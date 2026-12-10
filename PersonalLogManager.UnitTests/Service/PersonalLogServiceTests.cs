@@ -792,6 +792,52 @@ namespace PersonalLogManager.UnitTests.Service
         }
 
         [Test]
+        public void GivenContentAboveConfiguredLimit_WhenStorePersonalLog_ThenRejectsBeforeRepositoryCall()
+        {
+            limits.MaxContentLength = 4;
+            StoreLogRequest request = new()
+            {
+                Date = "2012-09-05",
+                Data = new Dictionary<string, string> { ["text"] = "Astora" }
+            };
+
+            Assert.That(() => service.StorePersonalLog(request), Throws.ArgumentException);
+            repositoryMock.Verify(repository => repository.Add(It.IsAny<PersonalLogEntity>()), Times.Never);
+        }
+
+        [Test]
+        public void GivenTooManyDataKeys_WhenStorePersonalLog_ThenRejectsBeforeRepositoryCall()
+        {
+            limits.MaxTagsPerMemory = 1;
+            StoreLogRequest request = new()
+            {
+                Date = "2012-09-05",
+                Data = new Dictionary<string, string>
+                {
+                    ["platform"] = "Astora",
+                    ["username"] = "solaire_of_astora"
+                }
+            };
+
+            Assert.That(() => service.StorePersonalLog(request), Throws.ArgumentException);
+            repositoryMock.Verify(repository => repository.Add(It.IsAny<PersonalLogEntity>()), Times.Never);
+        }
+
+        [Test]
+        public void GivenDataKeyAboveConfiguredLimit_WhenStorePersonalLog_ThenRejectsBeforeRepositoryCall()
+        {
+            limits.MaxTagLength = 4;
+            StoreLogRequest request = new()
+            {
+                Date = "2012-09-05",
+                Data = new Dictionary<string, string> { ["textual"] = "Astora" }
+            };
+
+            Assert.That(() => service.StorePersonalLog(request), Throws.ArgumentException);
+            repositoryMock.Verify(repository => repository.Add(It.IsAny<PersonalLogEntity>()), Times.Never);
+        }
+
+        [Test]
         public void GivenRepositoryAddThrows_WhenStorePersonalLog_ThenRethrowsException()
         {
             InvalidOperationException expectedException = new("Add failure.");
@@ -873,6 +919,55 @@ namespace PersonalLogManager.UnitTests.Service
                     string.Equals(entity.Time, "09:00") &&
                     string.Equals(entity.TimeZone, "UTC"))),
                 Times.Once());
+        }
+
+        [Test]
+        public void GivenContentAboveConfiguredLimit_WhenUpdatePersonalLog_ThenRejectsBeforeRepositoryMutation()
+        {
+            limits.MaxContentLength = 4;
+            UpdateLogRequest request = new()
+            {
+                Identifier = "L000000001",
+                Data = new Dictionary<string, string> { ["text"] = "Astora" }
+            };
+            PersonalLogEntity entity = BuildEntity("L000000001", "2012-09-05");
+            repositoryMock.Setup(repository => repository.Get(request.Identifier)).Returns(entity);
+
+            Assert.That(() => service.UpdatePersonalLog(request), Throws.ArgumentException);
+            repositoryMock.Verify(repository => repository.Update(It.IsAny<PersonalLogEntity>()), Times.Never);
+        }
+
+        [Test]
+        public void GivenMergedDataAboveConfiguredLimit_WhenUpdatePersonalLog_ThenRejectsBeforeRepositoryMutation()
+        {
+            limits.MaxTagsPerMemory = 1;
+            UpdateLogRequest request = new()
+            {
+                Identifier = "L000000001",
+                Data = new Dictionary<string, string> { ["username"] = "solaire_of_astora" }
+            };
+            PersonalLogEntity entity = BuildEntityWithData(
+                "L000000001",
+                "2012-09-05",
+                new Dictionary<string, string> { ["platform"] = "Astora" });
+            repositoryMock.Setup(repository => repository.Get(request.Identifier)).Returns(entity);
+
+            Assert.That(() => service.UpdatePersonalLog(request), Throws.ArgumentException);
+            repositoryMock.Verify(repository => repository.Update(It.IsAny<PersonalLogEntity>()), Times.Never);
+        }
+
+        [Test]
+        public void GivenDataKeyAboveConfiguredLimit_WhenUpdatePersonalLog_ThenRejectsBeforeRepositoryMutation()
+        {
+            limits.MaxTagLength = 4;
+            UpdateLogRequest request = new()
+            {
+                Identifier = "L000000001",
+                Data = new Dictionary<string, string> { ["textual"] = "Astora" }
+            };
+
+            Assert.That(() => service.UpdatePersonalLog(request), Throws.ArgumentException);
+            repositoryMock.Verify(repository => repository.Get(It.IsAny<string>()), Times.Never);
         }
 
         [Test]

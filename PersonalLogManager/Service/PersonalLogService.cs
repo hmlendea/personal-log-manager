@@ -35,7 +35,9 @@ namespace PersonalLogManager.Service
                 new(MyLogInfoKey.Template, request.Template),
                 new(MyLogInfoKey.Date, request.Date),
                 new(MyLogInfoKey.Time, request.Time),
-                new(MyLogInfoKey.TimeZone, request.TimeZone)
+                new(MyLogInfoKey.TimeZone, request.TimeZone),
+                new(MyLogInfoKey.ContentLength, PersonalLogValidation.GetContentLength(request.Data)),
+                new(MyLogInfoKey.DataKeyCount, PersonalLogValidation.GetDataKeyCount(request.Data))
             ];
 
             logger.Info(
@@ -43,10 +45,13 @@ namespace PersonalLogManager.Service
                 OperationStatus.Started,
                 logInfos);
 
-            string id = GenerateUniqueLogId();
+            string id = null;
 
             try
             {
+                PersonalLogValidation.ValidateData(request.Data, limits);
+                id = GenerateUniqueLogId();
+
                 repository.Add(new()
                 {
                     Id = id,
@@ -485,13 +490,17 @@ namespace PersonalLogManager.Service
 
         public void UpdatePersonalLog(UpdateLogRequest request)
         {
+            PersonalLogValidation.ValidateData(request.Data, limits);
+
             IEnumerable<LogInfo> logInfos =
             [
                 new(MyLogInfoKey.Identifier, request.Identifier),
                 new(MyLogInfoKey.Date, request.Date),
                 new(MyLogInfoKey.Time, request.Time),
                 new(MyLogInfoKey.TimeZone, request.TimeZone),
-                new(MyLogInfoKey.Template, request.Template)
+                new(MyLogInfoKey.Template, request.Template),
+                new(MyLogInfoKey.ContentLength, PersonalLogValidation.GetContentLength(request.Data)),
+                new(MyLogInfoKey.DataKeyCount, PersonalLogValidation.GetDataKeyCount(request.Data))
             ];
 
             logger.Info(
@@ -525,15 +534,9 @@ namespace PersonalLogManager.Service
 
                 if (request.Data is not null)
                 {
-                    if (personalLog.Data is null)
-                    {
-                        personalLog.Data = [];
-                    }
-
-                    foreach (string parameter in request.Data.Keys)
-                    {
-                        personalLog.Data[parameter] = request.Data[parameter];
-                    }
+                    Dictionary<string, string> updatedData = BuildUpdatedData(personalLog.Data, request.Data);
+                    PersonalLogValidation.ValidateData(updatedData, limits);
+                    personalLog.Data = updatedData;
                 }
 
                 personalLog.UpdatedDT = DateTime.UtcNow.ToString("o");
@@ -556,6 +559,31 @@ namespace PersonalLogManager.Service
 
                 throw;
             }
+        }
+
+        private static Dictionary<string, string> BuildUpdatedData(
+            Dictionary<string, string> existingData,
+            Dictionary<string, string> requestedData)
+        {
+            Dictionary<string, string> updatedData = [];
+
+            if (existingData is not null)
+            {
+                foreach (KeyValuePair<string, string> pair in existingData)
+                {
+                    updatedData[pair.Key] = pair.Value;
+                }
+            }
+
+            if (requestedData is not null)
+            {
+                foreach (KeyValuePair<string, string> pair in requestedData)
+                {
+                    updatedData[pair.Key] = pair.Value;
+                }
+            }
+
+            return updatedData;
         }
 
         public void DeletePersonalLog(DeleteLogRequest request)
