@@ -1,6 +1,7 @@
 [![Donate](https://img.shields.io/badge/-%E2%99%A5%20Donate-%23ff69b4)](https://hmlendea.go.ro/funding)
 [![Latest Release](https://img.shields.io/github/v/release/hmlendea/personal-log-manager)](https://github.com/hmlendea/personal-log-manager/releases/latest)
 [![Build Status](https://github.com/hmlendea/personal-log-manager/actions/workflows/dotnet.yml/badge.svg)](https://github.com/hmlendea/personal-log-manager/actions/workflows/dotnet.yml)
+[![Security Scan](https://github.com/hmlendea/personal-log-manager/actions/workflows/security.yml/badge.svg)](https://github.com/hmlendea/personal-log-manager/actions/workflows/security.yml)
 [![License](https://img.shields.io/github/license/hmlendea/personal-log-manager)](https://github.com/hmlendea/personal-log-manager/blob/master/LICENSE)
 
 # Personal Log Manager
@@ -334,6 +335,7 @@ The workflow delegates the actual build to an external helper downloaded from `h
 |----------|---------|--------------|
 | [ .NET ](https://github.com/hmlendea/personal-log-manager/blob/master/.github/workflows/dotnet.yml) | Continuous integration | Restores, builds, and tests the solution on Ubuntu with .NET 10 for every push to and pull request against `master` |
 | [ GitHub Release ](https://github.com/hmlendea/personal-log-manager/blob/master/.github/workflows/github-release.yml) | Release automation | Builds the release artefacts and publishes them as release assets when a GitHub release is published |
+| [ Security ](https://github.com/hmlendea/personal-log-manager/blob/master/.github/workflows/security.yml) | Security scanning | Runs CodeQL static analysis for C# and checks the NuGet dependency graph for vulnerable packages on every push to and pull request against `master`, and weekly on a schedule |
 
 ## 🗂️ Project Structure
 
