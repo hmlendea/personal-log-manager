@@ -19,6 +19,7 @@
 | Unsupported template builder | `MissingMethodException`, then query wrapper | Server error through middleware |
 | Builder failure | Unwrapped by factory, wrapped with last id by service | Server error through middleware |
 | Store initialisation failure | Startup propagation | Host startup fails |
+| Write data above `maxContentLength`, `maxTagsPerMemory` or `maxTagLength` | `PersonalLogValidation` throws `ArgumentException` before repository mutation | Service failure translated by exception middleware; mapped to bad request at the controller |
 | Save/read failure | Service logs and rethrows | Middleware translates failure |
 
 ## Service Logging And Propagation

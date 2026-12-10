@@ -16,12 +16,12 @@ The service receives `IPersonalLogTextBuilderFactory`, `IFileRepository<Personal
 
 ## Operation Semantics
 
-- `StorePersonalLog`: logs request metadata, generates an unused `L` plus nine-digit identifier by repeatedly calling `ContainsId`, adds an entity, stores an ISO `DateTime.UtcNow` timestamp, and calls `SaveChanges`.
+- `StorePersonalLog`: logs request metadata and aggregate data size, validates the configured data limits, generates an unused `L` plus nine-digit identifier by repeatedly calling `ContainsId`, adds an entity, stores an ISO `DateTime.UtcNow` timestamp, and calls `SaveChanges`.
 - `GetPersonalLogs`: loads `GetAll`, applies optional date/time/template anchored case-sensitive regex filters (bounded by `maxSearchPatternLength` and `searchTimeoutMilliseconds`) and all data filters with case-insensitive matching, logs the pre-order result count, sorts date and time descending then template and creation timestamp ascending, takes `Count`, and renders each result.
 - `GetPersonalLogs(request, page, pageSize)`: validates the page and page size against the injected `PersonalLogLimits`, renders the canonically ordered matching set once, groups rendered records into pages by the page size ceiling (`maxPageSize`) and the character budget (`maxFullMemoryPageCharacters`, record estimate `renderedText.Length + recordMetadataReserveCharacters`), and returns a `PagedResult<string>` with the page items plus `page`, `pageSize`, `totalCount`, `totalPages`, `hasMore` and `nextPage`.
 - `GetPersonalLog`: calls `Get(id)` and maps the entity into `GetLogByIdResponse`, replacing null data with an empty dictionary.
 - `GetPersonalLogsByIds`: trims and case-insensitively de-duplicates identifiers while preserving request order, enforces `maxBatchIdentifiers`, classifies missing records, and includes found records until `maxResponseCharacters` is reached; remaining found identifiers are reported as omitted.
-- `UpdatePersonalLog`: gets the entity, applies only non-null scalar request values, creates the data dictionary if necessary, overwrites supplied keys while retaining omitted keys, sets `UpdatedDT`, calls `Update` and `SaveChanges`.
+- `UpdatePersonalLog`: validates incoming data keys, gets the entity, applies only non-null scalar request values, merges supplied data, validates the resulting data totals and key count, sets `UpdatedDT`, and calls `Update` and `SaveChanges`.
 - `DeletePersonalLog`: calls `Remove(id)` and `SaveChanges`.
 
 ## Paged Query Semantics

@@ -29,6 +29,8 @@
 | `totalPages` is `0` when nothing matches, otherwise the budgeted page count | `PagedResult` | Pagination consumers | Incorrect continuation |
 | `hasMore` is `page < totalPages` and `nextPage` is `page + 1` only when `hasMore` | `PagedResult` | Pagination consumers | Misleading continuation offer |
 | Reserved `maxSummaryLength` and `maxSummaryPageCharacters` are validated positive and never enforced | `ServiceCollectionExtensions.ValidateLimits` | Configuration contract | Configuration parity breaks |
+| Write data value totals, data-key counts and data-key lengths stay within `maxContentLength`, `maxTagsPerMemory` and `maxTagLength` | `PersonalLogValidation` | Create and update paths | Oversized or pathological records are stored |
+| Write limits never reject a stored record on read | `PersonalLogService` | Query and retrieval paths | Lowering a limit could make existing data unreadable |
 
 ## Additional Constraints
 Date and template strings are not validated at create time. `UpdatedDT` changes on every update, including updates with no effective field change. Null stored data becomes an empty dictionary only in structured retrieval and base helper access varies by method. Identifier probing is not atomic across concurrent writers. These are current constraints, not guarantees of a stronger design.
