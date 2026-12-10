@@ -23,10 +23,19 @@ namespace PersonalLogManager.Api.Controllers
 
         [HttpPost]
         public ActionResult AddPersonalLog([FromBody] StoreLogRequest request)
-            => ProcessRequest(
-                request,
-                () => service.StorePersonalLog(request),
-                Authorisation);
+        {
+            try
+            {
+                return ProcessRequest(
+                    request,
+                    () => service.StorePersonalLog(request),
+                    Authorisation);
+            }
+            catch (ArgumentException exception)
+            {
+                return new BadRequestObjectResult(exception.Message);
+            }
+        }
 
         [HttpGet]
         public ActionResult GetPersonalLogs([FromQuery] GetLogRequest request)
@@ -107,7 +116,14 @@ namespace PersonalLogManager.Api.Controllers
         {
             request.Identifier = id;
 
-            return ProcessRequest(request, () => service.UpdatePersonalLog(request), Authorisation);
+            try
+            {
+                return ProcessRequest(request, () => service.UpdatePersonalLog(request), Authorisation);
+            }
+            catch (ArgumentException exception)
+            {
+                return new BadRequestObjectResult(exception.Message);
+            }
         }
 
         [HttpDelete("{id}")]
