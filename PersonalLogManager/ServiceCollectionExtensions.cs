@@ -28,21 +28,17 @@ namespace PersonalLogManager
             DataStoreSettings dataStoreSettings = new();
             SecuritySettings securitySettings = new();
             LimitsSettings limitsSettings = new();
-            LanguageSettings languageSettings = new();
 
             configuration.Bind(nameof(dataStoreSettings), dataStoreSettings);
             configuration.Bind(nameof(securitySettings), securitySettings);
             configuration.Bind(nameof(limitsSettings), limitsSettings);
-            configuration.Bind(nameof(languageSettings), languageSettings);
 
             ValidateLimits(limitsSettings);
-            ValidateLanguageSettings(languageSettings);
 
             return services
                 .AddSingleton(dataStoreSettings)
                 .AddSingleton(securitySettings)
                 .AddSingleton(CreatePersonalLogLimits(limitsSettings))
-                .AddSingleton(languageSettings)
                 .AddNuciLoggerSettings(configuration);
         }
 
@@ -109,15 +105,6 @@ namespace PersonalLogManager
             {
                 throw new InvalidOperationException(
                     "The limitsSettings:SearchTimeoutMilliseconds limit must be between 1 and 5000 inclusive.");
-            }
-        }
-
-        private static void ValidateLanguageSettings(LanguageSettings settings)
-        {
-            if (settings.IsLanguageEnforced && string.IsNullOrWhiteSpace(settings.Language))
-            {
-                throw new InvalidOperationException(
-                    "The languageSettings:Language value is required when languageSettings:IsLanguageEnforced is true.");
             }
         }
 

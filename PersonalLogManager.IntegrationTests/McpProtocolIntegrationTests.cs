@@ -178,6 +178,36 @@ namespace PersonalLogManager.IntegrationTests
         }
 
         [Test]
+        public async Task GivenTheMcpTools_WhenListing_ThenNoLanguageSentenceIsAppendedToAnyDescription()
+        {
+            await using McpClient client = await CreateAuthenticatedClientAsync();
+
+            IList<McpClientTool> tools = await client.ListToolsAsync();
+            string[] languageEnforcementMarkers =
+            [
+                "Always write",
+                "British English",
+                "must use it",
+                "whatever language the user wrote in"
+            ];
+
+            using (Assert.EnterMultipleScope())
+            {
+                foreach (McpClientTool tool in tools)
+                {
+                    string description = tool.ProtocolTool.Description ?? string.Empty;
+
+                    Assert.That(description, Is.Not.Empty, tool.Name);
+                    Assert.That(
+                        languageEnforcementMarkers.Where(
+                            marker => description.Contains(marker, StringComparison.Ordinal)),
+                        Is.Empty,
+                        tool.Name);
+                }
+            }
+        }
+
+        [Test]
         public async Task GivenNoFilters_WhenCallingQueryOverTheProtocol_ThenOneBudgetSafePageIsReturned()
         {
             await CreateLogAsync();
@@ -198,6 +228,44 @@ namespace PersonalLogManager.IntegrationTests
                 Assert.That(structured.GetProperty("totalPages").GetInt32(), Is.EqualTo(1));
                 Assert.That(structured.GetProperty("hasMore").GetBoolean(), Is.False);
                 Assert.That(structured.GetProperty("nextPage").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            }
+        }
+
+        [Test]
+        public async Task GivenRomanianLocalisation_WhenCallingQueryOverTheProtocol_ThenRomanianTextIsReturned()
+        {
+            await CreateWaterDrinkingLogAsync();
+
+            await using McpClient client = await CreateAuthenticatedClientAsync();
+
+            CallToolResult result = await client.CallToolAsync(
+                "log_query",
+                new Dictionary<string, object?> { ["localisation"] = "ro" });
+            JsonElement structured = result.StructuredContent!.Value;
+            string logText = structured.GetProperty("logs")[0].GetString()!;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.IsError, Is.Not.True);
+                Assert.That(logText, Does.Contain("Am b\u0103ut ap\u0103"));
+            }
+        }
+
+        [Test]
+        public async Task GivenNoLocalisation_WhenCallingQueryOverTheProtocol_ThenEnglishTextIsReturned()
+        {
+            await CreateWaterDrinkingLogAsync();
+
+            await using McpClient client = await CreateAuthenticatedClientAsync();
+
+            CallToolResult result = await client.CallToolAsync("log_query", null);
+            JsonElement structured = result.StructuredContent!.Value;
+            string logText = structured.GetProperty("logs")[0].GetString()!;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.IsError, Is.Not.True);
+                Assert.That(logText, Does.Contain("I have drunk water"));
             }
         }
 
@@ -408,6 +476,22 @@ namespace PersonalLogManager.IntegrationTests
             JsonElement document = await GetRestJsonAsync($"/PersonalLog?date={LogDate}&count=100");
 
             return GetStrings(document.GetProperty("logs")).Last()[..10];
+        }
+
+        private async Task CreateWaterDrinkingLogAsync()
+        {
+            fixture.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+                "Bearer",
+                PersonalLogApiFixture.ApiKey);
+
+            using StringContent content = new(
+                $"{{\"date\":\"{LogDate}\",\"template\":\"WaterDrinking\",\"data\":{{\"amount\":\"300\",\"amount_currency\":\"ml\"}}}}",
+                Encoding.UTF8,
+                "application/json");
+
+            using HttpResponseMessage response = await fixture.Client.PostAsync("/PersonalLog", content);
+
+            Assert.That(response.IsSuccessStatusCode, Is.True);
         }
 
         private static string CreateToken(string scope)

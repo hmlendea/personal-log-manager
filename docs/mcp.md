@@ -62,7 +62,7 @@ Returns one budget-safe page of log records rendered as localised text, ordered 
 
 - `date`, `time` and `template` are anchored, case-sensitive regular expressions.
 - `data` matches each supplied key case-insensitively, and every supplied pair must match.
-- `localisation` selects the rendering language (`en` default, `ro`) and is distinct from the advisory language enforcement described in [Configuration](configuration.md).
+- `localisation` is selected per request (`en` by default; `ro`, `ro-RO` and `ro-MD` select Romanian). No language is configured or enforced for MCP requests.
 - `page` defaults to `1`; `pageSize` defaults to `limitsSettings.defaultPageSize` (default `50`).
 - A page beyond the last page returns an empty `logs` array with the totals preserved and `hasMore` false.
 
@@ -78,6 +78,23 @@ Returns several complete structured records in one response, in request order. `
 - `missingIds` lists identifiers that do not exist.
 - `omittedIds` lists existing records withheld because the response character budget was reached; re-request them in a smaller batch, or one identifier at a time.
 - The response carries no pagination metadata.
+
+## Localisation
+
+Log localisation is a request-level choice made by the client on every call. The server has no configured language, no language configuration section, and no enforcement rule.
+
+| `localisation` input | Rendered text |
+|----------------------|---------------|
+| `en`, omitted, blank, or any unrecognised value | English |
+| `ro` | Romanian |
+| `ro-RO` | Romanian |
+| `ro-MD` | Romanian |
+
+- The supported values are exactly those the rendering text builders accept: `PersonalLogTextBuilderFactory` selects the Romanian builder for `ro`, `ro-RO` and `ro-MD` (case-insensitively) and the English builder for every other value, including an omitted one.
+- Selection applies only to the text rendered in that response. Choosing Romanian in one call and English in the next returns the same stored record in each language.
+- Localisation never rewrites stored records. The store keeps structured fields (date, time, time zone, template, data values), rendering happens at read time, and no tool persists anything.
+- `log_get` and `log_get_many` return structured records rather than rendered text, so `localisation` is the only input of `log_query` and no other tool accepts a language.
+- Nothing appends a language requirement to a tool description, and a client is never told which language to request; the choice belongs entirely to the caller.
 
 ## Result Shapes
 

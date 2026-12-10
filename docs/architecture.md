@@ -45,7 +45,7 @@ flowchart TD
 The solution file is `PersonalLogManager.slnx`. The application targets `net10.0` and uses the Web SDK.
 
 ## Composition Root
-`Startup.ConfigureServices` calls `AddConfigurations`, `AddNuciApiScannerProtection`, and `AddCustomServices`. `ServiceCollectionExtensions` binds `dataStoreSettings`, `securitySettings`, `limitsSettings`, and `languageSettings` into singleton settings objects, validates the limits and the language settings, converts the limits to a `PersonalLogLimits` snapshot, and adds Nuci logger settings. It registers the JSON repository, text-builder factory, application service, text normaliser, text obfuscator, and logger as singletons.
+`Startup.ConfigureServices` calls `AddConfigurations`, `AddNuciApiScannerProtection`, and `AddCustomServices`. `ServiceCollectionExtensions` binds `dataStoreSettings`, `securitySettings`, and `limitsSettings` into singleton settings objects, validates the limits, converts the limits to a `PersonalLogLimits` snapshot, and adds Nuci logger settings. It registers the JSON repository, text-builder factory, application service, text normaliser, text obfuscator, and logger as singletons.
 
 The composition root therefore determines several important lifetimes:
 
