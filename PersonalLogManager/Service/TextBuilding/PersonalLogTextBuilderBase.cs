@@ -334,6 +334,8 @@ namespace PersonalLogManager.Service.TextBuilding
 
         protected abstract string GetSide(Dictionary<string, string> data);
 
+        protected abstract string GetTherapyType(Dictionary<string, string> data);
+
         protected abstract string GetVehicleType(Dictionary<string, string> data, bool useDefinitiveForm);
     }
 }

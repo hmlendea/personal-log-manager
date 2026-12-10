@@ -134,7 +134,6 @@ namespace PersonalLogManager.Service.TextBuilding
         string BuildHeartRateMeasurementLogText(PersonalLog log);
         string BuildIndirectBilirubinMeasurementLogText(PersonalLog log);
         string BuildInternshipApplicationSubmissionLogText(PersonalLog log);
-        string BuildKinetotherapySessionLogText(PersonalLog log);
         string BuildLdlCholesterolMeasurementLogText(PersonalLog log);
         string BuildMagnesiumLevelMeasurementLogText(PersonalLog log);
         string BuildMealVoucherCardCreditationLogText(PersonalLog log);
@@ -165,10 +164,8 @@ namespace PersonalLogManager.Service.TextBuilding
         string BuildPetMedicationAdministrationLogText(PersonalLog log);
         string BuildPetNailsTrimmingLogText(PersonalLog log);
         string BuildPetWeightMeasurementLogText(PersonalLog log);
-        string BuildPhysiotherapySessionLogText(PersonalLog log);
         string BuildPlantWateringLogText(PersonalLog log);
         string BuildProductKeyActivationLogText(PersonalLog log);
-        string BuildPsychotherapySessionLogText(PersonalLog log);
         string BuildPublicIpAddressMeasurementLogText(PersonalLog log);
         string BuildRestaurantVisitLogText(PersonalLog log);
         string BuildSaunaSessionLogText(PersonalLog log);
@@ -188,6 +185,7 @@ namespace PersonalLogManager.Service.TextBuilding
         string BuildTeethBrushingLogText(PersonalLog log);
         string BuildTextLogText(PersonalLog log);
         string BuildTheatricalPlayAttendanceLogText(PersonalLog log);
+        string BuildTherapySessionLogText(PersonalLog log);
         string BuildTollPaymentLogText(PersonalLog log);
         string BuildTotalBilirubinMeasurementLogText(PersonalLog log);
         string BuildTotalCholesterolMeasurementLogText(PersonalLog log);
