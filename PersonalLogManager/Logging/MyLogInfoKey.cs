@@ -4,8 +4,6 @@ namespace PersonalLogManager.Logging
 {
     public sealed class MyLogInfoKey : LogInfoKey
     {
-        private MyLogInfoKey(string name) : base(name) { }
-
         public static LogInfoKey Identifier => new MyLogInfoKey(nameof(Identifier));
 
         public static LogInfoKey Template => new MyLogInfoKey(nameof(Template));
@@ -37,5 +35,7 @@ namespace PersonalLogManager.Logging
         public static LogInfoKey MissingCount => new MyLogInfoKey(nameof(MissingCount));
 
         public static LogInfoKey OmittedCount => new MyLogInfoKey(nameof(OmittedCount));
+
+        private MyLogInfoKey(string name) : base(name) { }
     }
 }

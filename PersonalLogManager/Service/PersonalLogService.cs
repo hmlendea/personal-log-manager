@@ -24,9 +24,9 @@ namespace PersonalLogManager.Service
         ILogger logger,
         PersonalLogLimits limits) : IPersonalLogService
     {
-        private static int MaxLogIdValue => 1000000000;
-
         private readonly Random random = new();
+
+        private static int MaxLogIdValue => 1000000000;
 
         public void StorePersonalLog(StoreLogRequest request)
         {
