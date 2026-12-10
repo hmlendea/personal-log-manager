@@ -26,6 +26,9 @@
 
 `PersonalLogToolsTests` verifies the three read-only MCP tools: query defaults and filters, pagination metadata and validation, structured single-record mapping, batch normalisation and limits, missing and omitted identifiers, and the documented result property sets. `McpProtocolIntegrationTests` verifies the authenticated Streamable HTTP client handshake, exact tool discovery, read-only/idempotent annotations, optional-input schemas, structured result property sets, the absence of write tools, and request-selected English or Romanian localisation without a language-enforcement description.
 
+## Localisation Coverage
+Localisation is verified as a per-request choice, not as configured or enforced state. `GivenRomanianLocalisation_WhenCallingQueryOverTheProtocol_ThenRomanianTextIsReturned` and `GivenNoLocalisation_WhenCallingQueryOverTheProtocol_ThenEnglishTextIsReturned` call the same host with and without `localisation = "ro"` and assert Romanian and English output respectively, proving the selection is made per request. `GivenTheMcpTools_WhenListing_ThenNoLanguageSentenceIsAppendedToAnyDescription` asserts that no discovered tool description carries a language-enforcement sentence. No fixture asserts a configured language or an enforcement flag, because neither exists; the supported codes are asserted indirectly through the rendering builders that own them.
+
 ## Validated Behaviour
 The integration suite verifies unauthorised requests, accepted API-key forms, required Date, Count range, empty query results, create defaults, default count, regex filtering and anchoring, time/template filters, descending date ordering, Romanian output, partial update and dictionary merge, route identifier precedence, unknown-id outcomes, unsupported-template rendering failure, and a complete create/query/retrieve/delete lifecycle.
 
