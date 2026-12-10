@@ -31,6 +31,6 @@
 | Package/middleware | `integrations.md`, dependencies, architecture, errors/security |
 | Store lifecycle | persistence, state, deployment, security, flow |
 | Test infrastructure | `testing.md`, build/deployment, coverage |
-| Release script | build/deployment, integrations, security |
+| Release workflow | build/deployment, integrations, security |
 
 After changes, run the link audit, build, and test suite where feasible. Source remains authoritative; unresolved discrepancies belong in [Ambiguities](ambiguities-and-open-questions.md).

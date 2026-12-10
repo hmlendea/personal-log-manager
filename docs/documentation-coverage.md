@@ -27,7 +27,7 @@
 | Architecture and source-convention tests | [Testing](testing.md), [Architecture](architecture.md), [Repository Structure](repository-structure.md) | Covered for the rule set, project sources, and the MCP optional-parameter exemption |
 | Project/package declarations | [Dependencies](dependencies.md), [Build And Deployment](build-and-deployment.md) | Covered |
 | `appsettings.json` | [Configuration](configuration.md) | Covered |
-| `release.sh` | [Build And Deployment](build-and-deployment.md), [Integrations](integrations.md) | Covered |
+| `.github/workflows/github-release.yml` | [Build And Deployment](build-and-deployment.md), [Integrations](integrations.md) | Covered |
 | Root `README.md` and `ARCHITECTURE.md` | [Repository Overview](repository-overview.md), [Architecture](architecture.md) | Covered and retained |
 
 ## Principal Capability Audit

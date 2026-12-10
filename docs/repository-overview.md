@@ -21,7 +21,7 @@ The service is a storage and presentation API. It does not collect data from ext
 ## Consumers And Boundaries
 The direct consumers are REST clients using the `/PersonalLog` resource and, when enabled, MCP clients using `/mcp`. REST clients supply API-key credentials through the NuciAPI contract; MCP clients supply OAuth bearer tokens and arbitrary read-tool arguments. Deployment operators supply configuration and filesystem permissions. Nuci packages and the Model Context Protocol packages provide middleware, repository, logging, normalisation, obfuscation, transport, and request-security infrastructure.
 
-The repository boundary contains one ASP.NET Core process, its application service, text builders, mapping code, configuration models, API DTOs, MCP tools, and test projects. The host filesystem, configured logging destination, OAuth authority, Nuci package internals, and release helper are external boundaries.
+The repository boundary contains one ASP.NET Core process, its application service, text builders, mapping code, configuration models, API DTOs, MCP tools, and test projects. The host filesystem, configured logging destination, OAuth authority, Nuci package internals, and release workflow are external boundaries.
 
 ## Principal Capabilities
 

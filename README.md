@@ -38,6 +38,7 @@ Personal Log Manager is a self-hosted ASP.NET Core REST API for recording, query
   - [Test](#test)
   - [Release](#release)
   - [Dependencies](#dependencies)
+- [GitHub Actions](#github-actions)
 - [Project Structure](#project-structure)
   - [Projects and Packages](#projects-and-packages)
   - [Directories](#directories)
@@ -298,13 +299,15 @@ The solution includes isolated HTTP integration tests in `PersonalLogManager.Int
 
 ### Release
 
-The repository includes `release.sh`, which delegates to the upstream deployment script used by the project maintainer.
+Releases are published from GitHub with the GitHub Release workflow. Publishing a GitHub release triggers the workflow, which builds the release artefacts and attaches them to that release.
 
-```bash
-bash ./release.sh 2.9.0
-```
+To publish a release:
 
-This script downloads and executes an external release helper from `https://raw.githubusercontent.com/hmlendea/dotnet-release-scripts/refs/heads/master/dotnet/10.0.sh`.
+1. Create and push an annotated tag following Semantic Versioning, such as `v1.2.3`.
+2. Publish a GitHub release for that tag.
+3. The `GitHub Release` workflow builds the artefacts and uploads them to the release.
+
+The workflow delegates the actual build to an external helper downloaded from `https://raw.githubusercontent.com/hmlendea/dotnet-release-scripts/refs/heads/master/dotnet/10.0.sh`.
 
 **Note:** Piping into `bash` is an intensely controversial topic. Please review any external scripts before running them in your environment!
 
@@ -324,6 +327,13 @@ This script downloads and executes an external release helper from `https://raw.
 | `NuciSecurity.HMAC` | 4.1.3 | Runtime | Deterministic request and response field ordering for HMAC integration |
 | `NuciText.Normalisation` | 1.0.1 | Runtime | Sentence normalisation |
 | `NuciText.Obfuscation` | 1.1.1 | Runtime | Stored-value deobfuscation |
+
+## ⚙️ GitHub Actions
+
+| Workflow | Purpose | What it does |
+|----------|---------|--------------|
+| [ .NET ](https://github.com/hmlendea/personal-log-manager/blob/master/.github/workflows/dotnet.yml) | Continuous integration | Restores, builds, and tests the solution on Ubuntu with .NET 10 for every push to and pull request against `master` |
+| [ GitHub Release ](https://github.com/hmlendea/personal-log-manager/blob/master/.github/workflows/github-release.yml) | Release automation | Builds the release artefacts and publishes them as release assets when a GitHub release is published |
 
 ## 🗂️ Project Structure
 

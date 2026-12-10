@@ -34,7 +34,7 @@ Define the narrowest abstraction at the consuming boundary, register it in the c
 Inspect data annotations, controller processing, service guards, mapping, and Nuci exception middleware. Add regression tests at the nearest observable boundary, including successful and failure branches. Update [Interfaces](interfaces.md), [Error Handling](error-handling.md), [Security](security.md), and affected behaviour flows.
 
 ## Modify Deployment Or Release
-Inspect project files, `appsettings.json`, `release.sh`, and host startup. Test restore/build/run assumptions. Update [Build And Deployment](build-and-deployment.md), [Configuration](configuration.md), [Integrations](integrations.md), and the root README when user-facing commands change.
+Inspect project files, `appsettings.json`, workflow files, and host startup. Test restore/build/run assumptions. Update [Build And Deployment](build-and-deployment.md), [Configuration](configuration.md), [Integrations](integrations.md), and the root README when user-facing commands change.
 
 ## Common Omissions
 Do not add an enum value without builder methods. Do not change a DTO without HMAC order and integration review. Do not assume null means clear during update. Do not add a persistence field without mapping. Do not rely on query rendering to validate records written by create. Do not claim atomic id uniqueness or multi-process safety without changing the repository boundary and tests.
