@@ -24,6 +24,8 @@
 
 `PersonalLogLanguageIntegrationTests` verifies a custom `languageSettings` value reaches the resolved `LanguageSettings` singleton and that an enabled enforcement with a blank language prevents startup. `McpAuthenticationTests` verifies the disabled route, OAuth-protected route, scope policy, HTTPS and scope startup validation, protected-resource discovery, REST-key isolation, and REST authorisation regression. The unit-level binding and validation cases live in `PersonalLogManager.UnitTests/Configuration/LanguageSettingsTests.cs`: the British English default, overrides, the blank-language rejection when enforcement is enabled, acceptance when enforcement is disabled, and single-instance resolution.
 
+`PersonalLogToolsTests` verifies the three read-only MCP tools: query defaults and filters, pagination metadata and validation, structured single-record mapping, batch normalisation and limits, missing and omitted identifiers, and the documented result property sets. Protocol discovery and transport behaviour are reserved for `McpProtocolIntegrationTests` in Commit 4.3.
+
 ## Validated Behaviour
 The integration suite verifies unauthorised requests, accepted API-key forms, required Date, Count range, empty query results, create defaults, default count, regex filtering and anchoring, time/template filters, descending date ordering, Romanian output, partial update and dictionary merge, route identifier precedence, unknown-id outcomes, unsupported-template rendering failure, and a complete create/query/retrieve/delete lifecycle.
 

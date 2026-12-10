@@ -16,6 +16,8 @@ Personal Log Manager is a self-hosted ASP.NET Core REST API for recording, query
   - [Store a Log](#store-a-log)
   - [Query Logs](#query-logs)
   - [Retrieve a Log](#retrieve-a-log)
+  - [Retrieve Logs By Identifier](#retrieve-logs-by-identifier)
+  - [MCP Read Tools](#mcp-read-tools)
   - [Update a Log](#update-a-log)
   - [Delete a Log](#delete-a-log)
   - [Filtering and Ordering](#filtering-and-ordering)
@@ -55,6 +57,7 @@ Personal Log Manager is a self-hosted ASP.NET Core REST API for recording, query
 - Render matching records as English or Romanian natural-language sentences.
 - Preserve structured records in a configurable JSON file without requiring a database server.
 - Protect controller operations with a configured NuciAPI API-key policy.
+- Expose read-only `log_query`, `log_get`, and `log_get_many` tools through the optional OAuth-protected MCP endpoint.
 - Record request and operation diagnostics through NuciAPI middleware and NuciLog.
 
 ## 🚀 Usage
@@ -142,6 +145,10 @@ The response contains `id`, `date`, `time`, `timeZone`, `template`, `data`, `cre
 `GET /PersonalLog/batch?ids=L123456789,L987654321&ids=L246813579`
 
 The batch endpoint accepts repeated and comma-separated `ids` values. It returns structured records in request order, with unknown identifiers in `missingIds` and records excluded by the response budget in `omittedIds`. Duplicate identifiers are returned once; blank identifiers and batches above `limitsSettings.maxBatchIdentifiers` return 400. The literal `batch` segment is reserved and takes precedence over single-record retrieval.
+
+### MCP Read Tools
+
+When enabled, the stateless Streamable HTTP endpoint at `/mcp` exposes the read-only `log_query`, `log_get`, and `log_get_many` tools. MCP uses OAuth 2.1 bearer tokens and the configured scope; it never accepts the REST API key. The tools share the REST service and JSON store, return structured content, and provide no create, update, or delete operation. See the [MCP Interface Reference](docs/mcp.md) for tool inputs, result shapes, limits, pagination, and client guidance.
 
 ### Update a Log
 
@@ -338,6 +345,7 @@ This script downloads and executes an external release helper from `https://raw.
 | `PersonalLogManager/Data/` | Default JSON store |
 | `PersonalLogManager/DataAccess/` | Persistence entity definitions |
 | `PersonalLogManager/Logging/` | Operation and log-context identifiers |
+| `PersonalLogManager/Mcp/` | OAuth-protected MCP transport, read-only tools, protocol result models, and mappings |
 | `PersonalLogManager/Service/` | Use cases, domain models, mapping, and localised text building |
 
 ## 🏗️ Architecture

@@ -154,6 +154,7 @@ The principal runtime sequence is:
 | `JsonRepository<PersonalLogEntity>` | Implement identifier lookup, enumeration, mutation, and explicit persistence | NuciDAL, `DataStoreSettings.LogStorePath`, host filesystem | Singleton registered as `IFileRepository<PersonalLogEntity>` |
 | `PersonalLogTextBuilderFactory` | Select a language builder, dispatch by template, format the prefix, and normalise output | NuciText normaliser and obfuscator, concrete builders | Singleton factory; concrete builders are created per rendering invocation |
 | `PersonalLogMappingExtensions` | Convert string-based entities into typed domain models and vice versa | `PersonalLogEntity`, `PersonalLog`, `PersonalLogTemplate` | Static mapping code |
+| `PersonalLogTools` | Expose the read-only `log_query`, `log_get`, and `log_get_many` MCP tools over `IPersonalLogService`, mapping responses to protocol result models | `IPersonalLogService`, `PersonalLogLimits`, `ModelContextProtocol` | Singleton registered as an MCP server tool type |
 | `EnglishTextBuilder` and `RomanianTextBuilder` | Produce language-specific text for each template | `PersonalLogTextBuilderBase`, NuciText obfuscator | Created by the factory for a rendering invocation |
 | `NuciLogger` | Record service operation lifecycle events | NuciLog settings and output destination | Singleton registered as `ILogger` |
 
@@ -202,7 +203,8 @@ flowchart LR
 | Interface or Integration | Direction | Contract | Owner | Failure Semantics |
 |--------------------------|-----------|----------|-------|-------------------|
 | Personal Log REST API | Inbound | ASP.NET Core HTTP routes under `/PersonalLog` with request and response DTOs | `PersonalLogController` | `ProcessRequest` applies authorisation; service failures propagate to NuciAPI exception middleware |
-| ASP.NET Core configuration | Inbound | Default host providers bound to `DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, `LanguageSettings`, and NuciLog settings | `Startup` and `ServiceCollectionExtensions` | Missing or empty store paths fail store initialisation; invalid limits or an enforced blank language fail startup with `InvalidOperationException`; other package-owned validation is not defined locally |
+| Personal Log MCP surface | Inbound | Stateless Streamable HTTP at `/mcp` exposing the read-only `log_query`, `log_get`, and `log_get_many` tools | `PersonalLogTools` | OAuth bearer and scope failure returns 401/403; tool validation failures and service exceptions surface as protocol errors |
+| ASP.NET Core configuration | Inbound | Default host providers bound to `DataStoreSettings`, `SecuritySettings`, `LimitsSettings`, `LanguageSettings`, `McpSettings`, and NuciLog settings | `Startup` and `ServiceCollectionExtensions` | Missing or empty store paths fail store initialisation; invalid limits, an enforced blank language, or invalid enabled MCP settings fail startup with `InvalidOperationException`; other package-owned validation is not defined locally |
 | JSON repository | Bidirectional | `IFileRepository<PersonalLogEntity>` with explicit `SaveChanges` | `PersonalLogService` through NuciDAL adapter | Exceptions inside service operation `try` blocks are logged and rethrown; no retry or fallback is defined |
 | NuciLog output | Outbound | Structured operation events through `ILogger` | `PersonalLogService` and `NuciLogger` | Destination and failure conduct are package-owned and not specialised in this repository |
 
@@ -340,7 +342,7 @@ Date, time, and template filters are interpreted as case-sensitive regular expre
 
 Every controller action supplies an API-key authorisation policy to `NuciApiController.ProcessRequest`. The key is bound from `securitySettings.apiKey`; the committed configuration contains a substitution token rather than a deployable secret. Deployments must inject the genuine value outside source control.
 
-The optional Model Context Protocol surface is independent of the REST API key. When `mcpSettings:isEnabled` is `true`, `/mcp` requires a signed OAuth 2.1 bearer token validated by the `McpBearer` scheme against the configured HTTPS authority and resource and a required scope (default `logs`); the REST key is never accepted there. MCP is disabled by default and, when disabled, the endpoint is not mapped at all.
+The optional Model Context Protocol surface is independent of the REST API key. When `mcpSettings:isEnabled` is `true`, `/mcp` requires a signed OAuth 2.1 bearer token validated by the `McpBearer` scheme against the configured HTTPS authority and resource and a required scope (default `logs`); the REST key is never accepted there. MCP is disabled by default and, when disabled, the endpoint is not mapped at all. The surface is strictly read-only: `PersonalLogTools` exposes only `log_query`, `log_get`, and `log_get_many` over the shared `IPersonalLogService`, and no create, update, or delete tool exists. See [docs/mcp.md](docs/mcp.md) for the tool contracts and result shapes.
 
 Scanner protection precedes routing, HTTP requests pass through HTTPS-redirection middleware, and CORS permits only the explicit localhost origins in `Startup`. Request content remains untrusted at ingress. The JSON store and operational logs can contain personal information or personal metadata; this repository configures no at-rest protection, so filesystem permissions, secret management, backup protection, and retention remain operator responsibilities.
 
@@ -521,6 +523,7 @@ The adapter must preserve explicit commit semantics and the persisted values req
 | Dependency-injection composition | [PersonalLogManager/ServiceCollectionExtensions.cs](PersonalLogManager/ServiceCollectionExtensions.cs) |
 | API controller | [PersonalLogManager/Api/Controllers/PersonalLogController.cs](PersonalLogManager/Api/Controllers/PersonalLogController.cs) |
 | API contracts | [PersonalLogManager/Api/Models](PersonalLogManager/Api/Models) |
+| Read-only MCP surface | [PersonalLogManager/Mcp](PersonalLogManager/Mcp) |
 | Application-service contract and implementation | [PersonalLogManager/Service](PersonalLogManager/Service) |
 | Domain and persistence mapping | [PersonalLogManager/Service/Mapping](PersonalLogManager/Service/Mapping) |
 | Localised text building | [PersonalLogManager/Service/TextBuilding](PersonalLogManager/Service/TextBuilding) |

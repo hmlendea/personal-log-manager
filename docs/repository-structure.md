@@ -44,7 +44,7 @@ These files are the host composition root. `Program` selects the default host an
 `MyLogInfoKey` and `MyOperation` define operation-log vocabulary used by `PersonalLogService`.
 
 ### `Mcp/`
-`McpAuthenticationExtensions` registers the optional OAuth-protected MCP transport and its scope policy. MCP tool implementations are added under this directory without introducing a second controller boundary.
+`McpAuthenticationExtensions` registers the optional OAuth-protected MCP transport and its scope policy. `PersonalLogTools` exposes the three read-only log tools; `Models/` contains their protocol result shapes and `Mapping/` contains the internal service-to-tool mappings. MCP tool implementations are added under this directory without introducing a second controller boundary.
 
 ### `Service/`
 `IPersonalLogService` is the use-case contract and `PersonalLogService` implements it. `Models/` contains `PersonalLog` and `PersonalLogTemplate`. `Mapping/` contains entity/domain conversion. `TextBuilding/` contains the factory, base helpers, interface, and language-specific builders.

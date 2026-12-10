@@ -20,6 +20,7 @@ This corpus describes current implementation behaviour. The source remains autho
 | [Repository Structure](repository-structure.md) | Physical files, directories, projects, and placement rules |
 | [API Component](components/api.md) | Controller routes, DTOs, validation, and transport boundaries |
 | [Service Component](components/service.md) | Use-case orchestration, filtering, mutation, and operation logging |
+| [MCP Interface](mcp.md) | Read-only Model Context Protocol transport, tools, result shapes, and limits |
 | [Persistence Component](components/persistence.md) | JSON entity, repository boundary, and commit semantics |
 | [Text Building Component](components/text-building.md) | Localisation selection, reflection dispatch, and rendering helpers |
 | [Data Model](data-model.md) | API DTOs, entities, domain models, mappings, and JSON shape |
@@ -79,6 +80,13 @@ This corpus describes current implementation behaviour. The source remains autho
 3. [State And Persistence](state-and-persistence.md)
 4. [Integrations](integrations.md)
 5. [Ambiguities And Open Questions](ambiguities-and-open-questions.md)
+
+### Consuming Or Changing The MCP Surface
+1. [MCP Interface](mcp.md)
+2. [Configuration](configuration.md)
+3. [Security](security.md)
+4. [Interfaces](interfaces.md)
+5. [Testing](testing.md)
 
 ### Changing Deployment Or Configuration
 1. [Configuration](configuration.md)
