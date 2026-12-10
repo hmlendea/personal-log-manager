@@ -2297,21 +2297,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             return text;
         }
 
-        public string BuildKinetotherapySessionLogText(PersonalLog log)
-        {
-            string text = $"I have undergone a kinetotherapy session" + GetLocation(log.Data);
-
-            string therapistName = GetByPerson(log.Data);
-
-            if (!string.IsNullOrWhiteSpace(therapistName) &&
-                !string.Equals(therapistName, MissingValue))
-            {
-                text += $", with {therapistName}";
-            }
-
-            return text;
-        }
-
         public string BuildLdlCholesterolMeasurementLogText(PersonalLog log)
             => $"My LDL cholesterol level measured {log.Data["ldl_cholesterol_level"]} {GetDataValue(log.Data, "unit", "mg/dL")}";
 
@@ -2753,21 +2738,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             return text + GetLocation(log.Data);
         }
 
-        public string BuildPhysiotherapySessionLogText(PersonalLog log)
-        {
-            string text = $"I have undergone a physiotherapy session" + GetLocation(log.Data);
-
-            string therapistName = GetByPerson(log.Data);
-
-            if (!string.IsNullOrWhiteSpace(therapistName) &&
-                !string.Equals(therapistName, MissingValue))
-            {
-                text += $", with {therapistName}";
-            }
-
-            return text;
-        }
-
         public string BuildPlantWateringLogText(PersonalLog log)
             => $"I have watered the {GetPlantType(log.Data, true, true)}" +
                 GetLocation(log.Data);
@@ -2782,21 +2752,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             }
 
             return $"{text} for {log.Data["product_name"]} on {GetPlatform(log.Data)}";
-        }
-
-        public string BuildPsychotherapySessionLogText(PersonalLog log)
-        {
-            string text = $"I have undergone a psychotherapy session" + GetLocation(log.Data);
-
-            string therapistName = GetByPerson(log.Data);
-
-            if (!string.IsNullOrWhiteSpace(therapistName) &&
-                !string.Equals(therapistName, MissingValue))
-            {
-                text += $", with {therapistName}";
-            }
-
-            return text;
         }
 
         public string BuildPublicIpAddressMeasurementLogText(PersonalLog log)
@@ -3070,6 +3025,21 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
 
         public string BuildTheatricalPlayAttendanceLogText(PersonalLog log)
             => $"I have attended the '{log.Data["play_name"]}' theatrical play" + GetLocation(log.Data);
+
+        public string BuildTherapySessionLogText(PersonalLog log)
+        {
+            string text = $"I have undergone a {GetTherapyType(log.Data)} session" + GetLocation(log.Data);
+
+            string therapistName = GetByPerson(log.Data);
+
+            if (!string.IsNullOrWhiteSpace(therapistName) &&
+                !string.Equals(therapistName, MissingValue))
+            {
+                text += $", with {therapistName}";
+            }
+
+            return text;
+        }
 
         public string BuildTollPaymentLogText(PersonalLog log)
         {
@@ -4126,6 +4096,15 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
                 { "right", "right" },
                 { "left", "left" }
             }, MissingValue);
+
+        protected override string GetTherapyType(Dictionary<string, string> data)
+            => GetMappedDataValue(data, "therapy_type", new()
+            {
+                { "Kinetotherapy", "kinetotherapy" },
+                { "Physiotherapy", "physiotherapy" },
+                { "Psychotherapy", "psychotherapy" }
+            },
+            "therapy");
 
         protected override string GetVehicleType(Dictionary<string, string> data, bool useDefinitiveForm)
         {

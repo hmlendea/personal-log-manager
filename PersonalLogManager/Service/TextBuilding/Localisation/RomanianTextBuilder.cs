@@ -2301,21 +2301,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             return text;
         }
 
-        public string BuildKinetotherapySessionLogText(PersonalLog log)
-        {
-            string text = $"Am avut o ședință de kinetoterapie" + GetLocation(log.Data);
-
-            string therapistName = GetByPerson(log.Data);
-
-            if (!string.IsNullOrWhiteSpace(therapistName) &&
-                !string.Equals(therapistName, MissingValue))
-            {
-                text += $", cu {therapistName}";
-            }
-
-            return text;
-        }
-
         public string BuildLdlCholesterolMeasurementLogText(PersonalLog log)
             => $"Nivelul de LDL Colesterol a fost măsurat la {log.Data["ldl_cholesterol_level"]} {GetDataValue(log.Data, "unit", "mg/dL")}";
 
@@ -2802,21 +2787,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             return text + GetLocation(log.Data);
         }
 
-        public string BuildPhysiotherapySessionLogText(PersonalLog log)
-        {
-            string text = $"Am avut o ședință de fizioterapie" + GetLocation(log.Data);
-
-            string therapistName = GetByPerson(log.Data);
-
-            if (!string.IsNullOrWhiteSpace(therapistName) &&
-                !string.Equals(therapistName, MissingValue))
-            {
-                text += $", cu {therapistName}";
-            }
-
-            return text;
-        }
-
         public string BuildPlantWateringLogText(PersonalLog log)
             => $"Am udat {GetPlantType(log.Data, true, true)}" +
                 GetLocation(log.Data);
@@ -2831,21 +2801,6 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
             }
 
             return $"{text} pentru {log.Data["product_name"]} pe {GetPlatform(log.Data)}";
-        }
-
-        public string BuildPsychotherapySessionLogText(PersonalLog log)
-        {
-            string text = $"Am avut o ședință de psihoterapie" + GetLocation(log.Data);
-
-            string therapistName = GetByPerson(log.Data);
-
-            if (!string.IsNullOrWhiteSpace(therapistName) &&
-                !string.Equals(therapistName, MissingValue))
-            {
-                text += $", cu {therapistName}";
-            }
-
-            return text;
         }
 
         public string BuildPublicIpAddressMeasurementLogText(PersonalLog log)
@@ -3146,6 +3101,21 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
 
         public string BuildTheatricalPlayAttendanceLogText(PersonalLog log)
             => $"Am fost la piesa de teatru '{log.Data["play_name"]}'" + GetLocation(log.Data);
+
+        public string BuildTherapySessionLogText(PersonalLog log)
+        {
+            string text = $"Am avut o ședință de {GetTherapyType(log.Data)}" + GetLocation(log.Data);
+
+            string therapistName = GetByPerson(log.Data);
+
+            if (!string.IsNullOrWhiteSpace(therapistName) &&
+                !string.Equals(therapistName, MissingValue))
+            {
+                text += $", cu {therapistName}";
+            }
+
+            return text;
+        }
 
         public string BuildTollPaymentLogText(PersonalLog log)
         {
@@ -4279,6 +4249,16 @@ namespace PersonalLogManager.Service.TextBuilding.Localisation
                     { "right", "dreaptă" },
                     { "left", "stângă" }
                 }, MissingValue
+            );
+
+        protected override string GetTherapyType(Dictionary<string, string> data)
+            => GetMappedDataValue(data, "therapy_type", new()
+                {
+                    { "Kinetotherapy", "kinetoterapie" },
+                    { "Physiotherapy", "fizioterapie" },
+                    { "Psychotherapy", "psihoterapie" }
+                },
+                "terapie"
             );
 
         protected override string GetVehicleType(Dictionary<string, string> data, bool useDefinitiveForm)
